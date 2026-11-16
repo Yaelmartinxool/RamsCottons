@@ -9,6 +9,7 @@
 @using RamsCottons.Models.CycData
 @using RamsCottons.Services
 @using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Forms
 
 @attribute [Authorize(Roles = "SuperAdministrador,Administrador")]
 
@@ -458,6 +459,10 @@
                                             {
                                                 <i class="bi bi-file-earmark-pdf-fill text-danger"></i>
                                             }
+                                            else if (promocion.pdf_url.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase))
+                                            {
+                                                <i class="bi bi-camera-video-fill text-success"></i>
+                                            }
                                             else
                                             {
                                                 <i class="bi bi-file-earmark-image-fill text-primary"></i>
@@ -505,7 +510,7 @@
 
                                         <InputFile id="fileInput"
                                                    OnChange="OnFileSelected"
-                                                   accept=".pdf,.jpg,.jpeg,.png"
+                                                   accept=".pdf,.jpg,.jpeg,.png,.mp4"
                                                    style="display:none" />
                                     </div>
 
@@ -514,7 +519,9 @@
                                         <div class="selected-file-info">
                                             <i class="bi @(nombreArchivoNuevo.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)
                                                 ? "bi-file-earmark-pdf-fill"
-                                                : "bi-file-earmark-image-fill")">
+                                                : nombreArchivoNuevo.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase)
+                                                    ? "bi-camera-video-fill"
+                                                    : "bi-file-earmark-image-fill")">
                                             </i>
 
                                             <span>
@@ -655,8 +662,7 @@
     private string? error;
     private string? mensajeExito;
     private string? nombreArchivoNuevo;
-    private string? archivoBase64;
-    private string? archivoContentType;
+    private IBrowserFile? archivoSeleccionado;
     private string? nombreCreador;
     private string busquedaSucursal = "";
     private string mensajeErrorSucursal = "";
@@ -667,6 +673,12 @@
     private HashSet<string> selectedSucursales = new();
 
     private const long MaxFileSize = 100 * 1024 * 1024;
+
+    private static readonly HashSet<string> ExtensionesPermitidas =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".pdf", ".jpg", ".jpeg", ".png", ".mp4"
+        };
 
     private IEnumerable<SucursalCyc> sucursalesFiltradas =>
         string.IsNullOrWhiteSpace(busquedaSucursal)
@@ -840,54 +852,57 @@
         return nombre;
     }
 
-    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    private void OnFileSelected(InputFileChangeEventArgs e)
     {
         var file = e.File;
+        archivoSeleccionado = null;
+        nombreArchivoNuevo = null;
+        error = null;
 
         if (file == null)
+            return;
+
+        var extension = Path.GetExtension(file.Name);
+        if (!ExtensionesPermitidas.Contains(extension))
         {
+            error = "Formato no permitido. Usa PDF, JPG, JPEG, PNG o MP4.";
             return;
         }
 
-        try
+        if (file.Size == 0 || file.Size > MaxFileSize)
         {
-            if (file.Size > MaxFileSize)
-            {
-                var tamañoMB = file.Size / (1024.0 * 1024.0);
-
-                error = $"El archivo no puede superar los 100MB. Tu archivo pesa {tamañoMB:F1}MB.";
-
-                nombreArchivoNuevo = null;
-                archivoBase64 = null;
-                archivoContentType = null;
-
-                return;
-            }
-
-            nombreArchivoNuevo = file.Name;
-            archivoContentType = file.ContentType;
-
-            using var stream = file.OpenReadStream(MaxFileSize);
-            using var ms = new MemoryStream();
-
-            await stream.CopyToAsync(ms);
-
-            archivoBase64 = Convert.ToBase64String(ms.ToArray());
-
-            error = null;
+            error = "El archivo debe tener contenido y no superar los 100 MB.";
+            return;
         }
-        catch (Exception ex)
-        {
-            error = $"Error al cargar el archivo: {ex.Message}";
-        }
+
+        archivoSeleccionado = file;
+        nombreArchivoNuevo = Path.GetFileName(file.Name);
     }
 
     private void EliminarArchivoNuevo()
     {
         nombreArchivoNuevo = null;
-        archivoBase64 = null;
-        archivoContentType = null;
+        archivoSeleccionado = null;
         error = null;
+    }
+
+    private static bool FirmaArchivoValida(byte[] cabecera, string extension)
+    {
+        if (cabecera.Length < 12)
+            return false;
+
+        return extension.ToLowerInvariant() switch
+        {
+            ".pdf" => cabecera.AsSpan(0, 5).SequenceEqual(
+                new byte[] { 0x25, 0x50, 0x44, 0x46, 0x2D }),
+            ".jpg" or ".jpeg" => cabecera.AsSpan(0, 3).SequenceEqual(
+                new byte[] { 0xFF, 0xD8, 0xFF }),
+            ".png" => cabecera.AsSpan(0, 8).SequenceEqual(
+                new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }),
+            ".mp4" => cabecera.AsSpan(4, 4).SequenceEqual(
+                new byte[] { 0x66, 0x74, 0x79, 0x70 }),
+            _ => false
+        };
     }
 
     private async Task GuardarPromocion()
@@ -958,8 +973,16 @@
             string? nuevoNombreArchivo = null;
             string? nuevaUrlArchivo = null;
 
-            if (!string.IsNullOrEmpty(archivoBase64) && !string.IsNullOrEmpty(nombreArchivoNuevo))
+            if (archivoSeleccionado != null)
             {
+                var extension = Path.GetExtension(archivoSeleccionado.Name).ToLowerInvariant();
+                if (!ExtensionesPermitidas.Contains(extension) ||
+                    archivoSeleccionado.Size == 0 || archivoSeleccionado.Size > MaxFileSize)
+                {
+                    error = "El archivo seleccionado no es válido.";
+                    return;
+                }
+
                 var uploadsFolder = Path.Combine(
                     WebHostEnvironment.WebRootPath,
                     "uploads",
@@ -967,12 +990,34 @@
 
                 Directory.CreateDirectory(uploadsFolder);
 
-                var extension = Path.GetExtension(nombreArchivoNuevo);
                 var fileName = $"{promocion.TokenUnico}_{DateTime.Now.Ticks}{extension}";
                 var filePath = Path.Combine(uploadsFolder, fileName);
 
-                var bytes = Convert.FromBase64String(archivoBase64);
-                await File.WriteAllBytesAsync(filePath, bytes);
+                await using (var origen = archivoSeleccionado.OpenReadStream(MaxFileSize))
+                {
+                    var cabecera = new byte[12];
+                    await origen.ReadExactlyAsync(cabecera);
+                    if (!FirmaArchivoValida(cabecera, extension))
+                    {
+                        error = "El contenido del archivo no corresponde a su formato.";
+                        return;
+                    }
+
+                    try
+                    {
+                        await using var destino = new FileStream(
+                            filePath, FileMode.CreateNew, FileAccess.Write,
+                            FileShare.None, 81920, FileOptions.Asynchronous);
+                        await destino.WriteAsync(cabecera);
+                        await origen.CopyToAsync(destino);
+                    }
+                    catch
+                    {
+                        if (File.Exists(filePath))
+                            File.Delete(filePath);
+                        throw;
+                    }
+                }
 
                 nuevaUrlArchivo = $"/uploads/promociones/{fileName}";
                 nuevoNombreArchivo = nombreArchivoNuevo;

@@ -305,6 +305,17 @@
     background: #f3f4f6;
 }
 
+.pagination .page-link:focus,
+.pagination .page-link:active {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.pagination .page-link:focus-visible {
+    outline: 2px solid #64748b !important;
+    outline-offset: 2px;
+}
+
 /* ===== BUSCADOR DE SUCURSAL CON DROPDOWN ===== */
 
 .sucursal-search-wrapper {
@@ -1493,6 +1504,32 @@ input[type="checkbox"] {
     color: #1d4ed8;
 }
 
+/* Buen Fin: rojo. La miniatura muestra la imagen real de la plantilla. */
+.promocion-item.opcion-buenfin {
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+    border-left: 4px solid #be123c;
+}
+.promocion-item.opcion-buenfin:hover {
+    background: #ffe4e6;
+    border-color: #fda4af;
+}
+.promocion-item.opcion-buenfin .promocion-icon {
+    overflow: hidden;
+    background: white;
+    border: 1px solid #fecdd3;
+    flex-shrink: 0;
+}
+.promocion-item.opcion-buenfin .promocion-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.promocion-item.opcion-buenfin .promocion-action i,
+.promocion-item.opcion-buenfin .promocion-info small {
+    color: #be123c;
+}
+
 /* Cumpleaños: naranja acorde al cupón RAMS */
 .promocion-item.opcion-cumpleanos {
     background: #fff7ed;
@@ -2294,33 +2331,57 @@ button.btn-create-first span,
                     {
                         <div class="pagination-wrapper">
                             <nav aria-label="Page navigation">
-                                <ul class="pagination">
-                                    <li class="page-item @(paginaActual == 1 ? "disabled" : "")">
-                                        <button class="page-link" @onclick="() => CambiarPagina(paginaActual - 1)">
-                                            <i class="bi bi-chevron-left"></i>
-                                        </button>
-                                    </li>
-                                    @for (int i = 1; i <= totalPaginas; i++)
-                                    {
-                                        if (i == 1 || i == totalPaginas || (i >= paginaActual - 2 && i <= paginaActual + 2))
-                                        {
-                                            <li class="page-item @(i == paginaActual ? "active" : "")">
-                                                <button class="page-link" @onclick="() => CambiarPagina(i)">@i</button>
-                                            </li>
-                                        }
-                                        else if (i == paginaActual - 3 || i == paginaActual + 3)
-                                        {
-                                            <li class="page-item disabled">
-                                                <span class="page-link">...</span>
-                                            </li>
-                                        }
-                                    }
-                                    <li class="page-item @(paginaActual == totalPaginas ? "disabled" : "")">
-                                        <button class="page-link" @onclick="() => CambiarPagina(paginaActual + 1)">
-                                            <i class="bi bi-chevron-right"></i>
-                                        </button>
-                                    </li>
-                                </ul>
+<ul class="pagination">
+
+    <!-- ANTERIOR -->
+    <li class="page-item @(paginaActual == 1 ? "disabled" : "")">
+        <button type="button"
+                class="page-link"
+                disabled="@(paginaActual == 1)"
+                @onclick="() => CambiarPagina(paginaActual - 1)">
+            <i class="bi bi-chevron-left"></i>
+        </button>
+    </li>
+
+    <!-- NÚMEROS DE PÁGINA -->
+    @foreach (var numeroPagina in Enumerable.Range(1, totalPaginas))
+    {
+        if (numeroPagina == 1 ||
+            numeroPagina == totalPaginas ||
+            (numeroPagina >= paginaActual - 2 &&
+             numeroPagina <= paginaActual + 2))
+        {
+            <li class="page-item @(numeroPagina == paginaActual ? "active" : "")"
+                @key="numeroPagina">
+
+                <button type="button"
+                        class="page-link"
+                        @onclick="() => CambiarPagina(numeroPagina)">
+                    @numeroPagina
+                </button>
+
+            </li>
+        }
+        else if (numeroPagina == paginaActual - 3 ||
+                 numeroPagina == paginaActual + 3)
+        {
+            <li class="page-item disabled">
+                <span class="page-link">...</span>
+            </li>
+        }
+    }
+
+    <!-- SIGUIENTE -->
+    <li class="page-item @(paginaActual == totalPaginas ? "disabled" : "")">
+        <button type="button"
+                class="page-link"
+                disabled="@(paginaActual == totalPaginas)"
+                @onclick="() => CambiarPagina(paginaActual + 1)">
+            <i class="bi bi-chevron-right"></i>
+        </button>
+    </li>
+
+</ul>
                             </nav>
                         </div>
                     }
@@ -2513,6 +2574,27 @@ button.btn-create-first span,
                         </div>
                     </div>
 
+                    <!-- BUEN FIN: plantilla de Meta con imagen y nombre del cliente -->
+                    <div class="promocion-item opcion-buenfin"
+                         @onclick="EnviarBuenFinRams"
+                         title="Enviar la plantilla buenfinrams a clientes autorizados">
+                        <div class="promocion-icon">
+                            <img src="/images/Buen%20Fin%20Rams.jpg"
+                                 alt="Buen Fin RAMS COTTONS" />
+                        </div>
+                        <div class="promocion-info">
+                            <strong>🎉 Buen Fin RAMS COTTONS</strong>
+                            <p>Enviar la imagen oficial del Buen Fin con el nombre del cliente y los botones definidos en Meta.</p>
+                            <small>
+                                <i class="bi bi-chat-dots"></i>
+                                Plantilla: buenfinrams · Imagen adjunta
+                            </small>
+                        </div>
+                        <div class="promocion-action">
+                            <i class="bi bi-whatsapp"></i>
+                        </div>
+                    </div>
+
                     <!-- CUMPLEAÑOS RAMS: aparece al filtrar un mes -->
                     @if (filtroMesCumpleanos >= 1 && filtroMesCumpleanos <= 12)
                     {
@@ -2657,6 +2739,7 @@ button.btn-create-first span,
     private bool mostrarModalPromociones = false;
     // Control de la acción en pantalla (no crea tablas en SQL).
     private bool enviandoCuponCumpleanos = false;
+    private bool enviandoBuenFinRams = false;
 
 
     // Activación independiente de WhatsApp.
@@ -3375,6 +3458,139 @@ button.btn-create-first span,
         return valido ? digitos.Substring(digitos.Length - 10, 10) : null;
     }
 
+    // Plantilla independiente de la promoción creada en el módulo de catálogos.
+    // Nombre exacto en Meta: buenfinrams. Su cuerpo tiene solo {{1}} (nombre).
+    // Encabezado: imagen. Los botones y el texto restante ya están en Meta.
+    private async Task EnviarBuenFinRams()
+    {
+        if (enviandoBuenFinRams) return;
+
+        if (!puedeEnviarWhatsApp)
+        {
+            await MostrarNotificacionError("No tienes permiso para enviar WhatsApp.");
+            return;
+        }
+
+        // Solo clientes activos, seleccionados y que autorizaron WhatsApp.
+        // Se utiliza el normalizador existente, válido para teléfonos mexicanos.
+        var destinatarios = clientes
+            .Where(c => clientesSeleccionados.Contains(c.Id) &&
+                        c.Estado == 1 && c.AceptaWhatsApp &&
+                        NormalizarTelefonoCumpleanos(c.Telefono) != null)
+            .GroupBy(c => NormalizarTelefonoCumpleanos(c.Telefono))
+            .Select(g => g.First())
+            .ToList();
+
+        if (destinatarios.Count == 0)
+        {
+            await MostrarNotificacionInfo(
+                "No hay clientes seleccionados con autorización de WhatsApp y teléfono mexicano válido.");
+            return;
+        }
+
+        var confirmacion = await JS.InvokeAsync<JsonElement>("Swal.fire", new
+        {
+            title = "Enviar plantilla Buen Fin RAMS",
+            text = $"Se enviará la plantilla buenfinrams con imagen a {destinatarios.Count} cliente(s). " +
+                   "Verifica que aparezca como APROBADA en Meta. Este envío no se bloquea si ya se envió antes.",
+            icon = "question",
+            showCancelButton = true,
+            confirmButtonText = "Sí, enviar Buen Fin",
+            cancelButtonText = "Cancelar",
+            confirmButtonColor = "#be123c",
+            cancelButtonColor = "#6b7280",
+            focusCancel = true
+        });
+
+        if (!confirmacion.TryGetProperty("isConfirmed", out var confirmado) ||
+            !confirmado.GetBoolean())
+            return;
+
+        enviandoBuenFinRams = true;
+        mostrarModalPromociones = false;
+
+        int enviados = 0;
+        int fallidos = 0;
+        int omitidos = 0;
+        string? ultimoError = null;
+
+        try
+        {
+            foreach (var seleccionado in destinatarios)
+            {
+                try
+                {
+                    // Verificación en BD inmediatamente antes de cada envío.
+                    var clienteActual = await DbContext.Clientes.AsNoTracking()
+                        .FirstOrDefaultAsync(c => c.Id == seleccionado.Id);
+
+                    if (clienteActual == null || clienteActual.Estado != 1 ||
+                        !clienteActual.AceptaWhatsApp)
+                    {
+                        omitidos++;
+                        continue;
+                    }
+
+                    var telefono10 = NormalizarTelefonoCumpleanos(clienteActual.Telefono);
+                    if (telefono10 == null)
+                    {
+                        omitidos++;
+                        continue;
+                    }
+
+                    var nombreLimpio = System.Text.RegularExpressions.Regex.Replace(
+                        clienteActual.NombreCompleto ?? "", @"\s+", " ").Trim();
+                    var primerNombre = nombreLimpio
+                        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                        .FirstOrDefault() ?? "Cliente";
+
+                    var resultado = await _whatsApp.EnviarPlantillaConImagenAsync(
+                        numeroDestino: "52" + telefono10,
+                        nombrePlantilla: "buenfinrams",
+                        idioma: "es_MX",
+                        parametros: new Dictionary<string, string>
+                        {
+                            { "1", primerNombre }
+                        },
+                        imagenUrl: "https://rams.no-ip.info:8082/images/Buen%20Fin%20Rams.jpg"
+                    );
+
+                    if (resultado)
+                    {
+                        enviados++;
+                    }
+                    else
+                    {
+                        fallidos++;
+                        ultimoError = _whatsApp.UltimoError;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    fallidos++;
+                    ultimoError = ex.Message;
+                }
+
+                await Task.Delay(200);
+            }
+        }
+        finally
+        {
+            enviandoBuenFinRams = false;
+            clientesSeleccionados.Clear();
+        }
+
+        await JS.InvokeVoidAsync("Swal.fire", new
+        {
+            title = "Envío de Buen Fin finalizado",
+            text = $"Aceptados por Meta: {enviados}. Fallidos: {fallidos}. Omitidos: {omitidos}. " +
+                   (string.IsNullOrWhiteSpace(ultimoError) ? "" : $"Último error: {ultimoError}"),
+            icon = fallidos == 0 ? "success" : "warning",
+            confirmButtonText = "Aceptar",
+            confirmButtonColor = "#be123c"
+        });
+    }
+
     private async Task EnviarCuponCumpleanos()
     {
         if (enviandoCuponCumpleanos) return;
@@ -3707,6 +3923,18 @@ button.btn-create-first span,
             });
     }
 
+    // Meta no acepta saltos de línea, tabulaciones ni espacios excesivos
+    // dentro de una sola variable de plantilla. La descripción original
+    // se conserva íntegra en la base de datos y en el historial.
+    private static string LimpiarParametroWhatsApp(string? texto)
+    {
+        if (string.IsNullOrWhiteSpace(texto))
+            return "Promoción RAMS";
+
+        return System.Text.RegularExpressions.Regex.Replace(
+            texto, @"\s+", " ").Trim();
+    }
+
     private async Task EnviarPromocion(Promocion promo, string enlace)
     {
         if (!puedeEnviarWhatsApp)
@@ -3768,13 +3996,14 @@ button.btn-create-first span,
 
                 var resultado = await _whatsApp.EnviarPlantillaConBotonAsync(
                     numeroDestino: telefonoLimpio,
-                    nombrePlantilla: "promocion_rams_v6",
+                    nombrePlantilla: "promocion_rams_v7",
                     idioma: "es_MX",
                     parametros: new Dictionary<string, string>
                     {
-                        { "1", cliente.NombreCompleto.Split(' ')[0] },
-                        { "2", $"{promo.Titulo} - {promo.Descripcion}" },
-                        { "3", promo.FechaFin.ToString("dd/MM/yyyy") }
+                        { "1", LimpiarParametroWhatsApp(cliente.NombreCompleto.Split(' ')[0]) },
+                        { "2", LimpiarParametroWhatsApp(promo.Titulo) },
+                        { "3", LimpiarParametroWhatsApp(promo.Descripcion) },
+                        { "4", promo.FechaFin.ToString("dd/MM/yyyy") }
                     },
                     urlBoton: promo.TokenUnico ?? ""
                 );

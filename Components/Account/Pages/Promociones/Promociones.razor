@@ -51,6 +51,17 @@
         background-color: #f8fafc;
         border-color: #e2e8f0;
     }
+    
+.pagination .page-link:focus,
+.pagination .page-link:active {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.pagination .page-link:focus-visible {
+    outline: 2px solid #64748b !important;
+    outline-offset: 2px;
+}
 </style>
 
 @if (autorizadoPromociones)
@@ -366,33 +377,57 @@
                     @if (totalPaginas > 1)
                     {
                         <div class="pagination-wrapper">
-                            <ul class="pagination">
-                                <li class="page-item @(paginaActual == 1 ? "disabled" : "")">
-                                    <button class="page-link" @onclick="() => CambiarPagina(paginaActual - 1)">
-                                        <i class="bi bi-chevron-left"></i>
-                                    </button>
-                                </li>
-                                @for (int i = 1; i <= totalPaginas; i++)
-                                {
-                                    if (i == 1 || i == totalPaginas || (i >= paginaActual - 2 && i <= paginaActual + 2))
-                                    {
-                                        <li class="page-item @(i == paginaActual ? "active" : "")">
-                                            <button class="page-link" @onclick="() => CambiarPagina(i)">@i</button>
-                                        </li>
-                                    }
-                                    else if (i == paginaActual - 3 || i == paginaActual + 3)
-                                    {
-                                        <li class="page-item disabled">
-                                            <span class="page-link">...</span>
-                                        </li>
-                                    }
-                                }
-                                <li class="page-item @(paginaActual == totalPaginas ? "disabled" : "")">
-                                    <button class="page-link" @onclick="() => CambiarPagina(paginaActual + 1)">
-                                        <i class="bi bi-chevron-right"></i>
-                                    </button>
-                                </li>
-                            </ul>
+<ul class="pagination">
+
+    <!-- BOTÓN ANTERIOR -->
+    <li class="page-item @(paginaActual == 1 ? "disabled" : "")">
+        <button type="button"
+                class="page-link"
+                disabled="@(paginaActual == 1)"
+                @onclick="() => CambiarPagina(paginaActual - 1)">
+            <i class="bi bi-chevron-left"></i>
+        </button>
+    </li>
+
+    <!-- NÚMEROS DE PÁGINA -->
+    @foreach (var numeroPagina in Enumerable.Range(1, totalPaginas))
+    {
+        if (numeroPagina == 1 ||
+            numeroPagina == totalPaginas ||
+            (numeroPagina >= paginaActual - 2 &&
+             numeroPagina <= paginaActual + 2))
+        {
+            <li class="page-item @(numeroPagina == paginaActual ? "active" : "")"
+                @key="numeroPagina">
+
+                <button type="button"
+                        class="page-link"
+                        @onclick="() => CambiarPagina(numeroPagina)">
+                    @numeroPagina
+                </button>
+
+            </li>
+        }
+        else if (numeroPagina == paginaActual - 3 ||
+                 numeroPagina == paginaActual + 3)
+        {
+            <li class="page-item disabled">
+                <span class="page-link">...</span>
+            </li>
+        }
+    }
+
+    <!-- BOTÓN SIGUIENTE -->
+    <li class="page-item @(paginaActual == totalPaginas ? "disabled" : "")">
+        <button type="button"
+                class="page-link"
+                disabled="@(paginaActual == totalPaginas)"
+                @onclick="() => CambiarPagina(paginaActual + 1)">
+            <i class="bi bi-chevron-right"></i>
+        </button>
+    </li>
+
+</ul>
                         </div>
                     }
                 </div>

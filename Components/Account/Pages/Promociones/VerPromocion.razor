@@ -1,201 +1,88 @@
 @page "/promociones/{token}"
 @layout Layout.BlankLayout
 @rendermode InteractiveServer
+
 @using Microsoft.EntityFrameworkCore
 @using RamsCottons.Models
 @using RamsCottons.Data
 
 @inject ApplicationDbContext DbContext
 @inject NavigationManager NavigationManager
-@inject IJSRuntime JS
 
 <PageTitle>Promoción | RAMS Cottons</PageTitle>
 
-@if (cargando)
+@if (!string.IsNullOrWhiteSpace(mensajeError))
 {
-    <div class="loading-container">
-        <div class="spinner-border text-primary"></div>
-        <p>Cargando promoción...</p>
-    </div>
-}
-else if (promocion == null)
-{
-    <div class="error-container">
-        <i class="bi bi-exclamation-triangle-fill"></i>
-        <h3>Promoción no encontrada</h3>
-        <p>La promoción que buscas no existe o ha expirado.</p>
-    </div>
+    <h3>Promoción no disponible</h3>
+    <p>@mensajeError</p>
 }
 else
 {
-    <div class="promocion-publica">
-        <div class="promocion-card">
-
-            <div class="logo">
-                <img src="/images/logo.png" alt="RAMS COTTONS" />
-            </div>
-
-            <h1 class="titulo">@promocion.Titulo</h1>
-            <p class="descripcion">@promocion.Descripcion</p>
-
-            <div class="info-grid">
-
-                @if (promocion.TipoPromocion == "Catalogo")
-                {
-                    <div class="info-item">
-                        <i class="bi bi-tags"></i>
-                        <span>Precio: Varios precios</span>
-                    </div>
-                }
-                else
-                {
-                    <div class="info-item">
-                        <i class="bi bi-tag"></i>
-                        <span>
-                            Precio:
-                            @(promocion.Precio.HasValue
-                                ? $"${promocion.Precio.Value:N2}"
-                                : "-")
-                        </span>
-                    </div>
-                }
-
-                @if (promocion.TipoPromocion == "PrecioUnico" &&
-                     promocion.DescuentoPorcentaje.HasValue)
-                {
-                    <div class="info-item descuento">
-                        <i class="bi bi-percent"></i>
-                        <span>@promocion.DescuentoPorcentaje.Value.ToString("N2")% OFF</span>
-                    </div>
-                }
-
-                @if (promocion.TipoPromocion == "PrecioUnico" &&
-                     promocion.DescuentoMonto.HasValue)
-                {
-                    <div class="info-item descuento">
-                        <i class="bi bi-currency-dollar"></i>
-                        <span>
-                            Descuento: $@promocion.DescuentoMonto.Value.ToString("N2")
-                        </span>
-                    </div>
-                }
-
-                <div class="info-item">
-                    <i class="bi bi-calendar"></i>
-                    <span>
-                        Válido hasta: @promocion.FechaFin.ToString("dd MMMM yyyy")
-                    </span>
-                </div>
-
-            </div>
-
-            @if (!string.IsNullOrEmpty(promocion.pdf_url))
-            {
-                <div class="archivo-container">
-
-                    @if (promocion.pdf_url.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
-                    {
-                        <div class="pdf-card">
-
-                            <div class="pdf-icon-wrapper">
-                                <i class="bi bi-file-earmark-pdf-fill"></i>
-                            </div>
-
-                            <div class="pdf-info">
-                                <span class="pdf-nombre">
-                                    @promocion.pdf_nombre
-                                </span>
-
-                                <span class="pdf-tamaño">
-                                    PDF • Documento
-                                </span>
-                            </div>
-
-                            <a href="@promocion.pdf_url"
-                               target="_blank"
-                               class="pdf-boton">
-
-                                <i class="bi bi-eye"></i>
-                                <span>Abrir</span>
-                            </a>
-
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="imagen-card">
-
-                            <img src="@promocion.pdf_url"
-                                 alt="@promocion.Titulo" />
-
-                            <a href="@promocion.pdf_url"
-                               target="_blank"
-                               class="imagen-boton">
-
-                                <i class="bi bi-arrows-fullscreen"></i>
-                                Ver completo
-                            </a>
-
-                        </div>
-                    }
-
-                </div>
-            }
-
-            <a href="https://wa.me/?text=@Uri.EscapeDataString($"¡Mira esta promoción de RAMS COTTONS! {NavigationManager.Uri}")"
-               class="btn-whatsapp"
-               target="_blank">
-
-                <i class="bi bi-whatsapp"></i>
-                Compartir por WhatsApp
-            </a>
-
-            <div class="footer">
-                <p>© 2026 RAMS COTTONS - Todos los derechos reservados</p>
-            </div>
-
-        </div>
-    </div>
+    <p>Abriendo promoción...</p>
 }
 
 @code {
     [Parameter]
     public string Token { get; set; } = string.Empty;
 
-    private Promocion? promocion;
-    private bool cargando = true;
+    private string? mensajeError;
 
     protected override async Task OnInitializedAsync()
     {
-        await CargarPromocion();
-    }
-
-    private async Task CargarPromocion()
-    {
-        cargando = true;
+        Promocion? promocion;
 
         try
         {
             promocion = await DbContext.Promociones
+                .AsNoTracking()
                 .FirstOrDefaultAsync(p =>
-                    p.TokenUnico == Token &&
-                    p.Activo);
-
-            if (promocion != null &&
-                (promocion.FechaFin < DateTime.Today ||
-                 promocion.FechaInicio > DateTime.Today))
-            {
-                promocion = null;
-            }
+                    p.TokenUnico == Token && p.Activo);
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
-            promocion = null;
+            Console.WriteLine($"Error al consultar la promoción: {ex.Message}");
+            mensajeError = "No fue posible consultar la promoción.";
+            return;
         }
-        finally
+
+        if (promocion == null)
         {
-            cargando = false;
+            mensajeError = "La promoción no existe o está desactivada.";
+            return;
         }
+
+        if (promocion.FechaFin < DateTime.Today ||
+            promocion.FechaInicio > DateTime.Today)
+        {
+            mensajeError = "La promoción no está vigente.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(promocion.pdf_url))
+        {
+            mensajeError = "Esta promoción no tiene un archivo disponible.";
+            return;
+        }
+
+        var urlArchivo = promocion.pdf_url.Trim();
+
+        if (Uri.TryCreate(urlArchivo, UriKind.Absolute, out var uriArchivo))
+        {
+            if (uriArchivo.Scheme != Uri.UriSchemeHttps &&
+                uriArchivo.Scheme != Uri.UriSchemeHttp)
+            {
+                mensajeError = "La dirección del archivo no es válida.";
+                return;
+            }
+        }
+        else
+        {
+            urlArchivo = "/" + urlArchivo.TrimStart('/');
+        }
+
+        // Al abrir el botón «Promoción» se entrega el PDF, imagen o video.
+        // Fuera del try/catch: en prerender, Blazor utiliza la navegación
+        // para generar una respuesta HTTP de redirección.
+        NavigationManager.NavigateTo(urlArchivo, forceLoad: true);
     }
 }
