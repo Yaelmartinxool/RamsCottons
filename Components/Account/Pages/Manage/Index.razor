@@ -1,42 +1,556 @@
-﻿@page "/Account/Manage"
+﻿
+@page "/Account/Manage"
 
 @using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.Http
 @using RamsCottons.Data
+
+@attribute [Authorize]
 
 @inject UserManager<ApplicationUser> UserManager
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IdentityUserAccessor UserAccessor
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Profile</PageTitle>
+<PageTitle>Mi perfil | Rams Cottons</PageTitle>
 
-<h3>Profile</h3>
-<StatusMessage />
+@if (user is null)
+{
+    <p>Cargando información del perfil...</p>
+}
+else
+{
+    <div class="rc-profile-container">
 
-<div class="row">
-    <div class="col-md-6">
-        <EditForm Model="Input" FormName="profile" OnValidSubmit="OnValidSubmitAsync" method="post">
-            <DataAnnotationsValidator />
-            <ValidationSummary class="text-danger" role="alert" />
-            <div class="form-floating mb-3">
-                <input type="text" value="@username" class="form-control" placeholder="Please choose your username." disabled />
-                <label for="username" class="form-label">Username</label>
+        <StatusMessage Message="@message" />
+
+        <!-- ENCABEZADO DEL PERFIL -->
+
+        <div class="rc-profile-header">
+
+            <div class="rc-profile-avatar">
+                @Initials
             </div>
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.PhoneNumber" class="form-control" placeholder="Please enter your phone number." />
-                <label for="phone-number" class="form-label">Phone number</label>
-                <ValidationMessage For="() => Input.PhoneNumber" class="text-danger" />
+
+            <div class="rc-profile-header-info">
+
+                <h2>@NombreVisible</h2>
+
+                <div class="rc-profile-role">
+                    @RoleDisplay
+                </div>
+
+                <div class="rc-profile-status">
+
+                    @if (user.Activo)
+                    {
+                        <span class="rc-status-dot active"></span>
+                        <span>Cuenta activa</span>
+                    }
+                    else
+                    {
+                        <span class="rc-status-dot inactive"></span>
+                        <span>Cuenta inactiva</span>
+                    }
+
+                </div>
+
             </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Save</button>
-        </EditForm>
+
+        </div>
+
+        <!-- INFORMACIÓN PERSONAL -->
+
+        <div class="rc-profile-card">
+
+            <div class="rc-profile-card-header">
+
+                <div class="rc-profile-section-icon">
+                    <i class="bi bi-person-vcard"></i>
+                </div>
+
+                <div>
+                    <h3>Información personal</h3>
+                    <p>Consulta y actualiza los datos de tu perfil.</p>
+                </div>
+
+            </div>
+
+            <EditForm Model="Input"
+                      FormName="profile"
+                      OnValidSubmit="OnValidSubmitAsync"
+                      method="post">
+
+                <DataAnnotationsValidator />
+
+                <ValidationSummary class="text-danger" role="alert" />
+
+                <div class="rc-profile-grid">
+
+                    <!-- Nombre completo -->
+
+                    <div class="rc-profile-field">
+
+                        <label for="profile-name">
+                            Nombre completo
+                        </label>
+
+                        <InputText id="profile-name"
+                                   @bind-Value="Input.NombreCompleto"
+                                   class="rc-profile-input"
+                                   placeholder="Nombre completo"
+                                   autocomplete="name" />
+
+                        <ValidationMessage
+                            For="() => Input.NombreCompleto"
+                            class="text-danger" />
+
+                    </div>
+
+                    <!-- Nombre de usuario -->
+
+                    <div class="rc-profile-field">
+
+                        <label for="profile-username">
+                            Nombre de usuario
+                        </label>
+
+                        <div class="rc-profile-input-wrapper">
+
+                            <input id="profile-username"
+                                   type="text"
+                                   value="@user.UserName"
+                                   class="rc-profile-input rc-profile-readonly"
+                                   readonly />
+
+                            <i class="bi bi-lock rc-profile-lock"></i>
+
+                        </div>
+
+                        <small>
+                            Administrado por el sistema.
+                        </small>
+
+                    </div>
+
+                    <!-- Correo electrónico -->
+
+                    <div class="rc-profile-field">
+
+                        <label for="profile-email">
+                            Correo electrónico
+                        </label>
+
+                        <div class="rc-profile-input-wrapper">
+
+                            <input id="profile-email"
+                                   type="email"
+                                   value="@user.Email"
+                                   class="rc-profile-input rc-profile-readonly"
+                                   readonly />
+
+                            <i class="bi bi-lock rc-profile-lock"></i>
+
+                        </div>
+
+                        <small>
+                            Contacta a un administrador para modificarlo.
+                        </small>
+
+                    </div>
+
+                    <!-- Teléfono -->
+
+                    <div class="rc-profile-field">
+
+                        <label for="profile-phone">
+                            Teléfono
+                        </label>
+
+                        <InputText id="profile-phone"
+                                   type="tel"
+                                   @bind-Value="Input.Telefono"
+                                   class="rc-profile-input"
+                                   placeholder="Número telefónico"
+                                   autocomplete="tel" />
+
+                        <ValidationMessage
+                            For="() => Input.Telefono"
+                            class="text-danger" />
+
+                    </div>
+
+                </div>
+
+                <!-- GUARDAR CAMBIOS -->
+
+                <div class="rc-profile-actions">
+
+                    <button type="submit"
+                            class="rc-profile-save"
+                            disabled="@(!user.Activo)">
+
+                        <i class="bi bi-check2"></i>
+                        Guardar cambios
+
+                    </button>
+
+                </div>
+
+            </EditForm>
+
+        </div>
+
+        <!-- SEGURIDAD DE LA CUENTA -->
+
+        <div class="rc-profile-security">
+
+            <div class="rc-profile-security-info">
+
+                <div class="rc-profile-section-icon">
+                    <i class="bi bi-shield-lock"></i>
+                </div>
+
+                <div>
+                    <h3>Seguridad de la cuenta</h3>
+                    <p>Mantén protegidas tus credenciales de acceso.</p>
+                </div>
+
+            </div>
+
+            <a href="Account/Manage/ChangePassword"
+               class="rc-profile-security-link">
+
+                Cambiar contraseña
+                <i class="bi bi-chevron-right"></i>
+
+            </a>
+
+        </div>
+
     </div>
-</div>
+}
+
+<style>
+
+    .rc-profile-container {
+        width: 100%;
+        max-width: 1000px;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        padding-bottom: 25px;
+    }
+
+    /* Encabezado */
+
+    .rc-profile-header {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        background: #222222;
+        padding: 28px;
+        border-radius: 14px;
+        color: #ffffff;
+    }
+
+    .rc-profile-avatar {
+        width: 76px;
+        height: 76px;
+        min-width: 76px;
+        border-radius: 50%;
+        background: #ffe34f;
+        color: #222222;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 27px;
+        font-weight: 700;
+    }
+
+    .rc-profile-header-info {
+        min-width: 0;
+    }
+
+    .rc-profile-header-info h2 {
+        font-size: 23px;
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0 0 5px;
+        overflow-wrap: anywhere;
+    }
+
+    .rc-profile-role {
+        font-size: 14px;
+        color: #ffe34f;
+        font-weight: 500;
+    }
+
+    .rc-profile-status {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        color: #d1d5db;
+        margin-top: 9px;
+    }
+
+    .rc-status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+
+    .rc-status-dot.active {
+        background: #4ade80;
+    }
+
+    .rc-status-dot.inactive {
+        background: #ef4444;
+    }
+
+    /* Tarjeta de información */
+
+    .rc-profile-card {
+        background: #ffffff;
+        border: 1px solid #e2e5e9;
+        border-radius: 14px;
+        padding: 26px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
+    }
+
+    .rc-profile-card-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding-bottom: 20px;
+        margin-bottom: 22px;
+        border-bottom: 1px solid #eeeeee;
+    }
+
+    .rc-profile-section-icon {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff6c5;
+        color: #806500;
+        border-radius: 10px;
+        font-size: 21px;
+    }
+
+    .rc-profile-card-header h3,
+    .rc-profile-security h3 {
+        color: #1f2937;
+        font-size: 17px;
+        font-weight: 650;
+        margin: 0 0 5px;
+    }
+
+    .rc-profile-card-header p,
+    .rc-profile-security p {
+        color: #6b7280;
+        font-size: 13px;
+        margin: 0;
+    }
+
+    /* Distribución de campos */
+
+    .rc-profile-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 22px;
+    }
+
+    .rc-profile-field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        min-width: 0;
+    }
+
+    .rc-profile-field label {
+        color: #374151;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .rc-profile-input {
+        width: 100%;
+        min-width: 0;
+        height: 46px;
+        padding: 12px 14px;
+        border: 1px solid #d9dde3;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #1f2937;
+        font-size: 14px;
+        outline: none;
+        box-sizing: border-box;
+        transition: border-color 0.2s,
+                    box-shadow 0.2s;
+    }
+
+    .rc-profile-input:focus {
+        border-color: #d9b900;
+        box-shadow: 0 0 0 3px rgba(255, 227, 79, 0.20);
+    }
+
+    .rc-profile-input-wrapper {
+        position: relative;
+        width: 100%;
+    }
+
+    .rc-profile-readonly {
+        background: #f5f6f8;
+        color: #6b7280;
+        padding-right: 38px;
+        cursor: default;
+    }
+
+    .rc-profile-lock {
+        position: absolute;
+        right: 13px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #9ca3af;
+        font-size: 14px;
+        pointer-events: none;
+    }
+
+    .rc-profile-field small {
+        color: #6b7280;
+        font-size: 11px;
+        line-height: 1.4;
+    }
+
+    /* Botón guardar */
+
+    .rc-profile-actions {
+        display: flex;
+        justify-content: flex-end;
+        padding-top: 20px;
+        margin-top: 24px;
+        border-top: 1px solid #eeeeee;
+    }
+
+    .rc-profile-save {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        background: #ffe34f;
+        color: #222222;
+        border: none;
+        border-radius: 8px;
+        padding: 12px 22px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+
+    .rc-profile-save:hover {
+        background: #f4d52e;
+    }
+
+    .rc-profile-save:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    /* Seguridad */
+
+    .rc-profile-security {
+        background: #ffffff;
+        border: 1px solid #e2e5e9;
+        border-radius: 12px;
+        padding: 20px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+    }
+
+    .rc-profile-security-info {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .rc-profile-security-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #806500;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+
+    .rc-profile-security-link:hover {
+        color: #544300;
+        text-decoration: underline;
+    }
+
+    /* Diseño adaptable */
+
+    @@media (max-width: 768px) {
+
+        .rc-profile-grid {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 18px;
+        }
+
+        .rc-profile-header {
+            padding: 22px;
+            gap: 15px;
+        }
+
+        .rc-profile-avatar {
+            width: 60px;
+            height: 60px;
+            min-width: 60px;
+            font-size: 22px;
+        }
+
+        .rc-profile-header-info h2 {
+            font-size: 18px;
+        }
+
+        .rc-profile-card {
+            padding: 20px;
+        }
+
+        .rc-profile-security {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .rc-profile-security-link {
+            margin-left: 60px;
+        }
+
+        .rc-profile-save {
+            width: 100%;
+        }
+
+    }
+
+</style>
 
 @code {
-    private ApplicationUser user = default!;
-    private string? username;
-    private string? phoneNumber;
+
+    private ApplicationUser? user;
+
+    private string? message;
+
+    private string RoleDisplay = "Usuario";
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
@@ -44,34 +558,127 @@
     [SupplyParameterFromForm]
     private InputModel Input { get; set; } = new();
 
+    private string NombreVisible =>
+        !string.IsNullOrWhiteSpace(user?.NombreCompleto)
+            ? user.NombreCompleto!
+            : user?.UserName ?? "Usuario";
+
+    private string Initials
+    {
+        get
+        {
+            var nombre = NombreVisible.Trim();
+
+            var partes = nombre.Split(
+                ' ',
+                StringSplitOptions.RemoveEmptyEntries
+            );
+
+            if (partes.Length >= 2)
+            {
+                return (
+                    partes[0][0].ToString() +
+                    partes[1][0].ToString()
+                ).ToUpperInvariant();
+            }
+
+            if (nombre.Equals(
+                "SuperAdministrador",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return "SA";
+            }
+
+            return nombre.Length >= 2
+                ? nombre.Substring(0, 2).ToUpperInvariant()
+                : nombre.ToUpperInvariant();
+        }
+    }
+
     protected override async Task OnInitializedAsync()
     {
-        user = await UserAccessor.GetRequiredUserAsync(HttpContext);
-        username = await UserManager.GetUserNameAsync(user);
-        phoneNumber = await UserManager.GetPhoneNumberAsync(user);
+        user = await UserAccessor
+            .GetRequiredUserAsync(HttpContext);
 
-        Input.PhoneNumber ??= phoneNumber;
+        var roles = await UserManager.GetRolesAsync(user);
+
+        RoleDisplay = roles.Count > 0
+            ? string.Join(", ", roles.Select(FormatRole))
+            : "Usuario";
+
+        // Cargar los datos únicamente al abrir la página.
+        // No sobrescribir los valores enviados por el formulario.
+
+        if (HttpMethods.IsGet(HttpContext.Request.Method))
+        {
+            Input.NombreCompleto = NombreVisible;
+
+            Input.Telefono =
+                user.Telefono ?? user.PhoneNumber;
+        }
+    }
+
+    private string FormatRole(string role)
+    {
+        return role switch
+        {
+            "SuperAdministrador" => "Super Administrador",
+            "Administrador" => "Administrador",
+            "Gerente" => "Gerente",
+            "Vendedor" => "Vendedor",
+            _ => role
+        };
     }
 
     private async Task OnValidSubmitAsync()
     {
-        if (Input.PhoneNumber != phoneNumber)
+        message = null;
+
+        if (user is null)
         {
-            var setPhoneResult = await UserManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
-            if (!setPhoneResult.Succeeded)
-            {
-                RedirectManager.RedirectToCurrentPageWithStatus("Error: Failed to set phone number.", HttpContext);
-            }
+            return;
+        }
+
+        if (!user.Activo)
+        {
+            message = "Error: La cuenta está desactivada.";
+            return;
+        }
+
+        // Actualizar únicamente los datos personales permitidos.
+
+        user.NombreCompleto = Input.NombreCompleto.Trim();
+
+        user.Telefono = Input.Telefono?.Trim() ?? "";
+
+        var result = await UserManager.UpdateAsync(user);
+
+        if (!result.Succeeded)
+        {
+            message = "Error: " + string.Join(
+                ", ",
+                result.Errors.Select(e => e.Description)
+            );
+
+            return;
         }
 
         await SignInManager.RefreshSignInAsync(user);
-        RedirectManager.RedirectToCurrentPageWithStatus("Your profile has been updated", HttpContext);
+
+        RedirectManager.RedirectToCurrentPageWithStatus(
+            "Tu perfil se ha actualizado correctamente.",
+            HttpContext
+        );
     }
 
     private sealed class InputModel
     {
-        [Phone]
-        [Display(Name = "Phone number")]
-        public string? PhoneNumber { get; set; }
+        [Required(ErrorMessage = "El nombre completo es obligatorio.")]
+        [Display(Name = "Nombre completo")]
+        public string NombreCompleto { get; set; } = "";
+
+        [Phone(ErrorMessage = "Introduce un número telefónico válido.")]
+        [Display(Name = "Teléfono")]
+        public string? Telefono { get; set; }
     }
 }

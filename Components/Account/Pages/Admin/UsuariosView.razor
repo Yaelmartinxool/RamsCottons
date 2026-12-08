@@ -95,18 +95,6 @@ else
                                 <div class="info-content">
                                     <span class="info-label">Correo Electrónico</span>
                                     <span class="info-value">@usuario.Email</span>
-                                    @if (usuario.EmailConfirmed)
-                                    {
-                                        <span class="info-badge success">
-                                            <i class="bi bi-check-circle-fill"></i> Confirmado
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="info-badge warning">
-                                            <i class="bi bi-exclamation-triangle-fill"></i> Pendiente
-                                        </span>
-                                    }
                                 </div>
                             </div>
 
@@ -164,25 +152,6 @@ else
                                 </div>
                             </div>
 
-                            <!-- Confirmación de Email -->
-                            <div class="account-info-item">
-                                <span class="account-info-label">Confirmación Email:</span>
-                                <div class="account-info-value">
-                                    @if (usuario.EmailConfirmed)
-                                    {
-                                        <span class="status-badge status-active">
-                                            <i class="bi bi-check-circle-fill"></i> Confirmado
-                                        </span>
-                                    }
-                                    else
-                                    {
-                                        <span class="status-badge status-warning">
-                                            <i class="bi bi-exclamation-triangle-fill"></i> Pendiente
-                                        </span>
-                                    }
-                                </div>
-                            </div>
-
                             <!-- 2FA (si aplica) -->
                             @if (usuario.TwoFactorEnabled)
                             {
@@ -237,10 +206,15 @@ else
                                                 <i class="bi bi-person-badge"></i>
                                             }
                                         </div>
-                                        <div class="role-info">
-                                            <span class="role-name">@rol</span>
-                                            <span class="role-desc">@GetRoleDescription(rol)</span>
+                                    <div class="rc-view-role-text">
+                                        <div class="rc-view-role-title">
+                                            @rol
                                         </div>
+
+                                        <div class="rc-view-role-description">
+                                            @GetRoleDescription(rol)
+                                        </div>
+                                    </div>
                                     </div>
                                 }
                             </div>
@@ -263,14 +237,6 @@ else
                     </div>
                     <div class="info-card-body">
                         <div class="activity-timeline">
-                            <div class="activity-item">
-                                <div class="activity-dot" style="background: @(usuario.EmailConfirmed ? "var(--success)" : "var(--warning)");"></div>
-                                <div class="activity-content">
-                                    <span class="activity-text">
-                                        @(usuario.EmailConfirmed ? "Email confirmado" : "Email pendiente de confirmación")
-                                    </span>
-                                </div>
-                            </div>
                             <div class="activity-item">
                                 <div class="activity-dot" style="background: @(usuario.Activo ? "var(--success)" : "var(--danger)");"></div>
                                 <div class="activity-content">
@@ -358,6 +324,41 @@ else
         <span>@error</span>
     </div>
 }
+
+<style>
+    .view-user-container .rc-view-role-text {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+}
+
+.view-user-container .rc-view-role-title {
+    display: block;
+    width: 100%;
+    font-size: 15px;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.4;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: break-word;
+}
+
+.view-user-container .rc-view-role-description {
+    display: block;
+    width: 100%;
+    font-size: 12px;
+    font-weight: 400;
+    color: #6b7280;
+    line-height: 1.5;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: break-word;
+}
+</style>
 
 @code {
     [Parameter]

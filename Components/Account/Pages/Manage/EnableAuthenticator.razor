@@ -1,79 +1,782 @@
-﻿@page "/Account/Manage/EnableAuthenticator"
+﻿
+@page "/Account/Manage/EnableAuthenticator"
 
 @using System.ComponentModel.DataAnnotations
-@using System.Globalization
 @using System.Text
-@using System.Text.Encodings.Web
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Http
+@using Microsoft.AspNetCore.Http.Features
 @using Microsoft.AspNetCore.Identity
 @using RamsCottons.Data
 
+@attribute [Authorize]
+
 @inject UserManager<ApplicationUser> UserManager
 @inject IdentityUserAccessor UserAccessor
-@inject UrlEncoder UrlEncoder
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<EnableAuthenticator> Logger
 
-<PageTitle>Configure authenticator app</PageTitle>
+<PageTitle>Configurar autenticación | Rams Cottons</PageTitle>
 
 @if (recoveryCodes is not null)
 {
-    <ShowRecoveryCodes RecoveryCodes="recoveryCodes.ToArray()" StatusMessage="@message" />
+    <ShowRecoveryCodes
+        RecoveryCodes="recoveryCodes.ToArray()"
+        StatusMessage="@message" />
 }
 else
 {
-    <StatusMessage Message="@message" />
-    <h3>Configure authenticator app</h3>
-    <div>
-        <p>To use an authenticator app go through the following steps:</p>
-        <ol class="list">
-            <li>
+    <div class="rc-auth-container">
+
+        <StatusMessage Message="@message" />
+
+        <!-- ENCABEZADO -->
+
+        <div class="rc-auth-header">
+
+            <div class="rc-auth-header-icon">
+                <i class="bi bi-shield-check"></i>
+            </div>
+
+            <div>
+                <h2>Configurar autenticación</h2>
+
                 <p>
-                    Download a two-factor authenticator app like Microsoft Authenticator for
-                    <a href="https://go.microsoft.com/fwlink/?Linkid=825072">Android</a> and
-                    <a href="https://go.microsoft.com/fwlink/?Linkid=825073">iOS</a> or
-                    Google Authenticator for
-                    <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2&amp;hl=en">Android</a> and
-                    <a href="https://itunes.apple.com/us/app/google-authenticator/id388497605?mt=8">iOS</a>.
+                    Agrega una capa adicional de seguridad
+                    a tu cuenta.
                 </p>
-            </li>
-            <li>
-                <p>Scan the QR Code or enter this key <kbd>@sharedKey</kbd> into your two factor authenticator app. Spaces and casing do not matter.</p>
-                <div class="alert alert-info">Learn how to <a href="https://go.microsoft.com/fwlink/?Linkid=852423">enable QR code generation</a>.</div>
-                <div></div>
-                <div data-url="@authenticatorUri"></div>
-            </li>
-            <li>
-                <p>
-                    Once you have scanned the QR code or input the key above, your two factor authentication app will provide you
-                    with a unique code. Enter the code in the confirmation box below.
-                </p>
-                <div class="row">
-                    <div class="col-md-6">
-                        <EditForm Model="Input" FormName="send-code" OnValidSubmit="OnValidSubmitAsync" method="post">
-                            <DataAnnotationsValidator />
-                            <div class="form-floating mb-3">
-                                <InputText @bind-Value="Input.Code" class="form-control" autocomplete="off" placeholder="Please enter the code." />
-                                <label for="code" class="control-label form-label">Verification Code</label>
-                                <ValidationMessage For="() => Input.Code" class="text-danger" />
-                            </div>
-                            <button type="submit" class="w-100 btn btn-lg btn-primary">Verify</button>
-                            <ValidationSummary class="text-danger" role="alert" />
-                        </EditForm>
+            </div>
+
+        </div>
+
+        @if (!user.Activo)
+        {
+            <div class="rc-auth-notice">
+                Tu cuenta está desactivada.
+                Contacta a un administrador.
+            </div>
+        }
+        else if (!canTrack)
+        {
+            <div class="rc-auth-notice">
+                Debes aceptar la política de privacidad
+                y cookies antes de configurar la autenticación.
+            </div>
+        }
+        else if (is2faEnabled)
+        {
+            <div class="rc-auth-card">
+
+                <div class="rc-auth-step-header">
+
+                    <div class="rc-auth-step-number">
+                        <i class="bi bi-check-lg"></i>
                     </div>
+
+                    <h3>Autenticación activada</h3>
+
                 </div>
-            </li>
-        </ol>
+
+                <p class="rc-auth-description">
+                    Tu cuenta ya tiene habilitada la autenticación
+                    de dos factores.
+                </p>
+
+                <p class="rc-auth-description">
+                    Si necesitas vincular un nuevo dispositivo,
+                    utiliza la opción de restablecer la aplicación.
+                </p>
+
+                <a href="Account/Manage/ResetAuthenticator"
+                   class="rc-auth-button">
+
+                    <i class="bi bi-arrow-clockwise"></i>
+                    Restablecer aplicación
+
+                </a>
+
+                <a href="Account/Manage/GenerateRecoveryCodes"
+                   class="rc-auth-back">
+
+                    <i class="bi bi-key"></i>
+                    Administrar códigos de recuperación
+
+                </a>
+
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(sharedKey))
+        {
+            <!-- PASO 1 -->
+
+            <div class="rc-auth-card">
+
+                <div class="rc-auth-step-header">
+
+                    <div class="rc-auth-step-number">1</div>
+
+                    <h3>
+                        Instala una aplicación de autenticación
+                    </h3>
+
+                </div>
+
+                <p class="rc-auth-description">
+                    Descarga cualquiera de las siguientes
+                    aplicaciones en tu dispositivo móvil.
+                </p>
+
+                <div class="rc-auth-apps">
+
+                    <!-- GOOGLE AUTHENTICATOR -->
+
+                    <div class="rc-auth-app">
+
+                        <div class="rc-auth-app-icon google">
+                            <i class="bi bi-google"></i>
+                        </div>
+
+                        <div class="rc-auth-app-info">
+
+                            <h4>Google Authenticator</h4>
+
+                            <p>Aplicación de autenticación</p>
+
+                            <div class="rc-auth-app-links">
+
+                                <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"
+                                   target="_blank"
+                                   rel="noopener noreferrer">
+
+                                    <i class="bi bi-android2"></i>
+                                    Android
+
+                                </a>
+
+                                <a href="https://apps.apple.com/app/google-authenticator/id388497605"
+                                   target="_blank"
+                                   rel="noopener noreferrer">
+
+                                    <i class="bi bi-apple"></i>
+                                    iOS
+
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <!-- MICROSOFT AUTHENTICATOR -->
+
+                    <div class="rc-auth-app">
+
+                        <div class="rc-auth-app-icon microsoft">
+                            <i class="bi bi-microsoft"></i>
+                        </div>
+
+                        <div class="rc-auth-app-info">
+
+                            <h4>Microsoft Authenticator</h4>
+
+                            <p>Aplicación de autenticación</p>
+
+                            <div class="rc-auth-app-links">
+
+                                <a href="https://go.microsoft.com/fwlink/?Linkid=825072"
+                                   target="_blank"
+                                   rel="noopener noreferrer">
+
+                                    <i class="bi bi-android2"></i>
+                                    Android
+
+                                </a>
+
+                                <a href="https://go.microsoft.com/fwlink/?Linkid=825073"
+                                   target="_blank"
+                                   rel="noopener noreferrer">
+
+                                    <i class="bi bi-apple"></i>
+                                    iOS
+
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- PASO 2 -->
+
+            <div class="rc-auth-card">
+
+                <div class="rc-auth-step-header">
+
+                    <div class="rc-auth-step-number">2</div>
+
+                    <h3>Vincula tu cuenta</h3>
+
+                </div>
+
+                <p class="rc-auth-description">
+                    Abre la aplicación de autenticación,
+                    agrega una nueva cuenta y selecciona
+                    la opción para introducir una clave manualmente.
+                </p>
+
+                <div class="rc-auth-account">
+
+                    <div class="rc-auth-account-item">
+
+                        <span>Nombre de la cuenta</span>
+
+                        <strong>
+                            Rams Cottons - @user.UserName
+                        </strong>
+
+                    </div>
+
+                    <div class="rc-auth-account-item">
+
+                        <span>Tipo de clave</span>
+
+                        <strong>Basada en tiempo (TOTP)</strong>
+
+                    </div>
+
+                </div>
+
+                <div class="rc-auth-key-box">
+
+                    <span class="rc-auth-key-label">
+                        Clave de configuración
+                    </span>
+
+                    <div class="rc-auth-key">
+                        @sharedKey
+                    </div>
+
+                    <small>
+                        Puedes introducirla sin espacios.
+                    </small>
+
+                </div>
+
+                <div class="rc-auth-notice">
+
+                    <i class="bi bi-lock-fill"></i>
+
+                    <div>
+
+                        <strong>Protege tu clave de seguridad</strong>
+
+                        <p>
+                            Esta clave es privada.
+                            No la compartas ni la envíes
+                            por correo o WhatsApp.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- PASO 3 -->
+
+            <div class="rc-auth-card">
+
+                <div class="rc-auth-step-header">
+
+                    <div class="rc-auth-step-number">3</div>
+
+                    <h3>Verifica tu identidad</h3>
+
+                </div>
+
+                <p class="rc-auth-description">
+                    Introduce el código de seis dígitos
+                    generado por tu aplicación de autenticación.
+                </p>
+
+                <EditForm Model="Input"
+                          FormName="send-code"
+                          OnValidSubmit="OnValidSubmitAsync"
+                          method="post">
+
+                    <DataAnnotationsValidator />
+
+                    <div class="rc-auth-verification">
+
+                        <label for="verification-code">
+                            Código de verificación
+                        </label>
+
+                        <InputText id="verification-code"
+                                   @bind-Value="Input.Code"
+                                   class="rc-auth-code-input"
+                                   inputmode="numeric"
+                                   autocomplete="one-time-code"
+                                   maxlength="7"
+                                   placeholder="000000" />
+
+                        <ValidationMessage
+                            For="() => Input.Code"
+                            class="text-danger" />
+
+                        <small>
+                            El código cambia aproximadamente
+                            cada 30 segundos.
+                        </small>
+
+                    </div>
+
+                    <div class="rc-auth-actions">
+
+                        <button type="submit"
+                                class="rc-auth-button">
+
+                            <i class="bi bi-shield-check"></i>
+
+                            Verificar y activar autenticación
+
+                        </button>
+
+                    </div>
+
+                </EditForm>
+
+            </div>
+        }
+
+        <!-- REGRESAR -->
+
+        <a href="Account/Manage/TwoFactorAuthentication"
+           class="rc-auth-back">
+
+            <i class="bi bi-arrow-left"></i>
+
+            Regresar a seguridad
+
+        </a>
+
     </div>
 }
 
+<style>
+
+    .rc-auth-container {
+        width: 100%;
+        max-width: 1000px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding-bottom: 30px;
+    }
+
+    /* Encabezado */
+
+    .rc-auth-header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 5px;
+    }
+
+    .rc-auth-header-icon {
+        width: 56px;
+        height: 56px;
+        min-width: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff3bf;
+        color: #806500;
+        border-radius: 12px;
+        font-size: 26px;
+    }
+
+    .rc-auth-header h2 {
+        font-size: 24px;
+        font-weight: 700;
+        color: #1f2937;
+        margin: 0 0 5px;
+    }
+
+    .rc-auth-header p {
+        color: #6b7280;
+        font-size: 14px;
+        margin: 0;
+    }
+
+    /* Tarjetas */
+
+    .rc-auth-card {
+        background: #ffffff;
+        border: 1px solid #e2e5e9;
+        border-radius: 14px;
+        padding: 24px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
+    }
+
+    .rc-auth-step-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .rc-auth-step-number {
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff3bf;
+        color: #806500;
+        border-radius: 50%;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .rc-auth-step-header h3 {
+        font-size: 17px;
+        font-weight: 650;
+        color: #1f2937;
+        margin: 0;
+    }
+
+    .rc-auth-description {
+        font-size: 13px;
+        line-height: 1.7;
+        color: #6b7280;
+        margin-bottom: 18px;
+    }
+
+    /* Aplicaciones */
+
+    .rc-auth-apps {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .rc-auth-app {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        border: 1px solid #e2e5e9;
+        border-radius: 10px;
+        padding: 18px;
+        min-width: 0;
+    }
+
+    .rc-auth-app-icon {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f3f4f6;
+        border-radius: 10px;
+        font-size: 23px;
+    }
+
+    .rc-auth-app-icon.google {
+        color: #4285f4;
+    }
+
+    .rc-auth-app-icon.microsoft {
+        color: #0078d4;
+    }
+
+    .rc-auth-app-info {
+        min-width: 0;
+    }
+
+    .rc-auth-app-info h4 {
+        font-size: 14px;
+        font-weight: 650;
+        color: #1f2937;
+        margin: 0 0 5px;
+        overflow-wrap: anywhere;
+    }
+
+    .rc-auth-app-info p {
+        font-size: 12px;
+        color: #6b7280;
+        margin: 0;
+    }
+
+    .rc-auth-app-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+        margin-top: 13px;
+    }
+
+    .rc-auth-app-links a {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 10px;
+        border: 1px solid #e2e5e9;
+        border-radius: 6px;
+        color: #374151;
+        font-size: 12px;
+        font-weight: 500;
+        text-decoration: none;
+    }
+
+    .rc-auth-app-links a:hover {
+        background: #fff6c5;
+        border-color: #e8cf58;
+    }
+
+    /* Información de la cuenta */
+
+    .rc-auth-account {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 18px;
+    }
+
+    .rc-auth-account-item {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .rc-auth-account-item span {
+        font-size: 12px;
+        color: #6b7280;
+    }
+
+    .rc-auth-account-item strong {
+        font-size: 14px;
+        color: #374151;
+        overflow-wrap: anywhere;
+    }
+
+    /* Clave de configuración */
+
+    .rc-auth-key-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        background: #f5f6f8;
+        border: 1px solid #e2e5e9;
+        border-radius: 10px;
+        padding: 24px 18px;
+        text-align: center;
+    }
+
+    .rc-auth-key-label {
+        color: #6b7280;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .rc-auth-key {
+        color: #1f2937;
+        font-family: monospace;
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        line-height: 1.8;
+        overflow-wrap: anywhere;
+        user-select: all;
+        max-width: 100%;
+    }
+
+    .rc-auth-key-box small {
+        font-size: 12px;
+        color: #6b7280;
+    }
+
+    /* Avisos */
+
+    .rc-auth-notice {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        background: #fffbeb;
+        border: 1px solid #f5e5a0;
+        color: #806500;
+        border-radius: 8px;
+        padding: 15px;
+        font-size: 12px;
+        margin-top: 18px;
+    }
+
+    .rc-auth-notice i {
+        font-size: 16px;
+    }
+
+    .rc-auth-notice p {
+        margin: 5px 0 0;
+        line-height: 1.6;
+    }
+
+    /* Verificación */
+
+    .rc-auth-verification {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-width: 360px;
+        margin: 20px auto;
+        text-align: center;
+    }
+
+    .rc-auth-verification label {
+        color: #374151;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .rc-auth-code-input {
+        width: 100%;
+        height: 64px;
+        padding: 12px;
+        box-sizing: border-box;
+        border: 1px solid #d9dde3;
+        border-radius: 10px;
+        background: #ffffff;
+        text-align: center;
+        font-family: monospace;
+        font-size: 30px;
+        font-weight: 600;
+        letter-spacing: 8px;
+        color: #1f2937;
+        outline: none;
+    }
+
+    .rc-auth-code-input:focus {
+        border-color: #d9b900;
+        box-shadow: 0 0 0 3px rgba(255, 227, 79, 0.20);
+    }
+
+    .rc-auth-code-input::placeholder {
+        color: #c4c7ce;
+    }
+
+    .rc-auth-verification small {
+        font-size: 12px;
+        color: #6b7280;
+    }
+
+    /* Botones */
+
+    .rc-auth-actions {
+        display: flex;
+        justify-content: center;
+        padding-top: 18px;
+        margin-top: 24px;
+        border-top: 1px solid #eeeeee;
+    }
+
+    .rc-auth-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        background: #ffe34f;
+        color: #222222;
+        border: none;
+        border-radius: 8px;
+        padding: 13px 22px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        box-sizing: border-box;
+    }
+
+    .rc-auth-button:hover {
+        background: #f4d52e;
+        color: #222222;
+    }
+
+    .rc-auth-back {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: fit-content;
+        color: #6b7280;
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
+        padding: 10px 0;
+    }
+
+    .rc-auth-back:hover {
+        color: #806500;
+    }
+
+    /* Diseño adaptable */
+
+    @@media (max-width: 768px) {
+
+        .rc-auth-apps,
+        .rc-auth-account {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .rc-auth-card {
+            padding: 18px;
+        }
+
+        .rc-auth-header h2 {
+            font-size: 20px;
+        }
+
+        .rc-auth-header p {
+            font-size: 12px;
+        }
+
+        .rc-auth-key {
+            font-size: 15px;
+            letter-spacing: 1px;
+        }
+
+        .rc-auth-code-input {
+            font-size: 26px;
+            letter-spacing: 6px;
+        }
+
+        .rc-auth-button {
+            width: 100%;
+        }
+
+    }
+
+</style>
+
 @code {
-    private const string AuthenticatorUriFormat = "otpauth://totp/{0}:{1}?secret={2}&issuer={0}&digits=6";
 
     private string? message;
+
     private ApplicationUser user = default!;
+
     private string? sharedKey;
-    private string? authenticatorUri;
+
     private IEnumerable<string>? recoveryCodes;
+
+    private bool is2faEnabled;
+
+    private bool canTrack;
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
@@ -83,90 +786,204 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        user = await UserAccessor.GetRequiredUserAsync(HttpContext);
+        user = await UserAccessor
+            .GetRequiredUserAsync(HttpContext);
 
-        await LoadSharedKeyAndQrCodeUriAsync(user);
+        canTrack = HttpContext.Features
+            .Get<ITrackingConsentFeature>()?.CanTrack ?? true;
+
+        is2faEnabled = await UserManager
+            .GetTwoFactorEnabledAsync(user);
+
+        // No mostrar la clave de una cuenta que
+        // ya tiene activada la autenticación.
+
+        if (!user.Activo || !canTrack || is2faEnabled)
+        {
+            return;
+        }
+
+        await LoadSharedKeyAsync();
     }
 
     private async Task OnValidSubmitAsync()
     {
-        // Strip spaces and hyphens
-        var verificationCode = Input.Code.Replace(" ", string.Empty).Replace("-", string.Empty);
+        message = null;
 
-        var is2faTokenValid = await UserManager.VerifyTwoFactorTokenAsync(
-            user, UserManager.Options.Tokens.AuthenticatorTokenProvider, verificationCode);
-
-        if (!is2faTokenValid)
+        if (!user.Activo || !canTrack)
         {
-            message = "Error: Verification code is invalid.";
+            message = "Error: No puedes configurar la autenticación.";
             return;
         }
 
-        await UserManager.SetTwoFactorEnabledAsync(user, true);
-        var userId = await UserManager.GetUserIdAsync(user);
-        Logger.LogInformation("User with ID '{UserId}' has enabled 2FA with an authenticator app.", userId);
+        if (await UserManager.GetTwoFactorEnabledAsync(user))
+        {
+            RedirectManager.RedirectTo(
+                "Account/Manage/TwoFactorAuthentication"
+            );
 
-        message = "Your authenticator app has been verified.";
+            return;
+        }
+
+        // Eliminar espacios y guiones.
+
+        var verificationCode = Input.Code
+            .Replace(" ", string.Empty)
+            .Replace("-", string.Empty);
+
+        if (verificationCode.Length != 6 ||
+            verificationCode.Any(c => c < '0' || c > '9'))
+        {
+            message = "Error: Introduce un código válido de seis dígitos.";
+            return;
+        }
+
+        // Validar el código generado por la aplicación.
+
+        var is2faTokenValid =
+            await UserManager.VerifyTwoFactorTokenAsync(
+                user,
+                UserManager.Options.Tokens.AuthenticatorTokenProvider,
+                verificationCode
+            );
+
+        if (!is2faTokenValid)
+        {
+            message = "Error: El código de verificación es incorrecto o ha expirado.";
+            return;
+        }
+
+        // Activar autenticación de dos factores.
+
+        var enableResult =
+            await UserManager.SetTwoFactorEnabledAsync(
+                user,
+                true
+            );
+
+        if (!enableResult.Succeeded)
+        {
+            message = "Error: " + string.Join(
+                ", ",
+                enableResult.Errors.Select(e => e.Description)
+            );
+
+            return;
+        }
+
+        is2faEnabled = true;
+
+        sharedKey = null;
+
+        var userId = await UserManager.GetUserIdAsync(user);
+
+        Logger.LogInformation(
+            "El usuario con ID '{UserId}' ha activado la autenticación de dos factores.",
+            userId
+        );
+
+        message = "La autenticación de dos factores se ha activado correctamente.";
+
+        // Generar códigos de recuperación.
 
         if (await UserManager.CountRecoveryCodesAsync(user) == 0)
         {
-            recoveryCodes = await UserManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
+            var generatedCodes =
+                await UserManager
+                    .GenerateNewTwoFactorRecoveryCodesAsync(
+                        user,
+                        10
+                    );
+
+            var codes = generatedCodes?.ToArray();
+
+            if (codes is null || codes.Length == 0)
+            {
+                message =
+                    "Error: La autenticación está activada, " +
+                    "pero no se pudieron generar los códigos de recuperación. " +
+                    "Genéralos antes de cerrar sesión.";
+
+                return;
+            }
+
+            recoveryCodes = codes;
         }
         else
         {
-            RedirectManager.RedirectToWithStatus("Account/Manage/TwoFactorAuthentication", message, HttpContext);
+            RedirectManager.RedirectToWithStatus(
+                "Account/Manage/TwoFactorAuthentication",
+                message,
+                HttpContext
+            );
         }
     }
 
-    private async ValueTask LoadSharedKeyAndQrCodeUriAsync(ApplicationUser user)
+    private async Task LoadSharedKeyAsync()
     {
-        // Load the authenticator key & QR code URI to display on the form
-        var unformattedKey = await UserManager.GetAuthenticatorKeyAsync(user);
+        var unformattedKey =
+            await UserManager.GetAuthenticatorKeyAsync(user);
+
         if (string.IsNullOrEmpty(unformattedKey))
         {
-            await UserManager.ResetAuthenticatorKeyAsync(user);
-            unformattedKey = await UserManager.GetAuthenticatorKeyAsync(user);
+            var resetResult =
+                await UserManager.ResetAuthenticatorKeyAsync(user);
+
+            if (!resetResult.Succeeded)
+            {
+                message = "Error: No se pudo generar la clave de autenticación.";
+                return;
+            }
+
+            unformattedKey =
+                await UserManager.GetAuthenticatorKeyAsync(user);
         }
 
-        sharedKey = FormatKey(unformattedKey!);
+        if (string.IsNullOrEmpty(unformattedKey))
+        {
+            message = "Error: La clave de autenticación no está disponible.";
+            return;
+        }
 
-        var email = await UserManager.GetEmailAsync(user);
-        authenticatorUri = GenerateQrCodeUri(email!, unformattedKey!);
+        sharedKey = FormatKey(unformattedKey);
     }
 
     private string FormatKey(string unformattedKey)
     {
         var result = new StringBuilder();
+
         int currentPosition = 0;
+
         while (currentPosition + 4 < unformattedKey.Length)
         {
-            result.Append(unformattedKey.AsSpan(currentPosition, 4)).Append(' ');
+            result.Append(
+                unformattedKey.AsSpan(currentPosition, 4)
+            ).Append(' ');
+
             currentPosition += 4;
         }
+
         if (currentPosition < unformattedKey.Length)
         {
-            result.Append(unformattedKey.AsSpan(currentPosition));
+            result.Append(
+                unformattedKey.AsSpan(currentPosition)
+            );
         }
 
-        return result.ToString().ToLowerInvariant();
-    }
-
-    private string GenerateQrCodeUri(string email, string unformattedKey)
-    {
-        return string.Format(
-            CultureInfo.InvariantCulture,
-            AuthenticatorUriFormat,
-            UrlEncoder.Encode("Microsoft.AspNetCore.Identity.UI"),
-            UrlEncoder.Encode(email),
-            unformattedKey);
+        return result.ToString().ToUpperInvariant();
     }
 
     private sealed class InputModel
     {
-        [Required]
-        [StringLength(7, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 6)]
-        [DataType(DataType.Text)]
-        [Display(Name = "Verification Code")]
+        [Required(
+            ErrorMessage = "El código de verificación es obligatorio."
+        )]
+        [StringLength(
+            7,
+            MinimumLength = 6,
+            ErrorMessage = "Introduce un código de seis dígitos."
+        )]
+        [Display(Name = "Código de verificación")]
         public string Code { get; set; } = "";
     }
 }

@@ -1,4 +1,3 @@
-
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -89,7 +88,9 @@ builder.Services.AddDbContext<CycDataContext>(options =>
 builder.Services
     .AddIdentity<ApplicationUser, IdentityRole>(options =>
     {
-        options.SignIn.RequireConfirmedAccount = true;
+        options.SignIn.RequireConfirmedAccount = false;
+        options.SignIn.RequireConfirmedEmail = false;
+
         options.Password.RequireDigit = true;
         options.Password.RequiredLength = 6;
         options.Password.RequireNonAlphanumeric = false;
@@ -102,10 +103,6 @@ builder.Services
 // ==========================================================
 // SERVICIOS
 // ==========================================================
-
-builder.Services.AddTransient<
-    IEmailSender<ApplicationUser>,
-    EmailSender>();
 
 builder.Services.AddScoped<QrGeneratorService>();
 builder.Services.AddScoped<PermisoService>();

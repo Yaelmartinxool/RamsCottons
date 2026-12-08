@@ -7,15 +7,11 @@
 @using RamsCottons.Models
 @using RamsCottons.Models.CycData
 @using RamsCottons.Services
-@using System.Text
-@using System.Text.Encodings.Web
-@using Microsoft.AspNetCore.WebUtilities
 @using System.ComponentModel.DataAnnotations
 @attribute [Authorize]
 
 @inject UserManager<ApplicationUser> UserManager
 @inject RoleManager<IdentityRole> RoleManager
-@inject IEmailSender<ApplicationUser> EmailSender
 @inject NavigationManager NavigationManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject PermisoService PermisoService
@@ -121,7 +117,7 @@
                             <!-- Contrasena -->
                             <div class="form-group full-width">
                                 <label class="form-label">
-                                    Contrasena Temporal <span class="text-danger">*</span>
+                                    Contraseña <span class="text-danger">*</span>
                                 </label>
                                 <div class="input-wrapper">
                                     <i class="bi bi-lock input-icon"></i>
@@ -130,7 +126,7 @@
                                                placeholder="••••••••" />
                                 </div>
                                 <ValidationMessage For="() => model.Password" class="validation-message" />
-                                <span class="field-hint">Minimo 6 caracteres. El usuario la cambiara al activar su cuenta.</span>
+                                <span class="field-hint">Mínimo 6 caracteres, una mayúscula, una minúscula y un número.</span>
                             </div>
 
                             <!-- Roles (Selector Visual con ICONOS) -->
@@ -167,7 +163,7 @@
                             <div class="info-message full-width">
                                 <i class="bi bi-info-circle-fill"></i>
                                 <span>
-                                    <strong>Nota:</strong> Se enviara un correo de confirmacion al usuario con las instrucciones para activar su cuenta y acceder al sistema.
+                                    <strong>Nota:</strong> El usuario podrá acceder al sistema inmediatamente después de su registro, utilizando su nombre de usuario o correo electrónico y la contraseña asignada.
                                 </span>
                             </div>
 
@@ -189,25 +185,25 @@
             <div class="col-lg-4">
                 <div class="info-card">
                     <div class="info-card-header">
-                        <i class="bi bi-envelope-paper"></i>
-                        <h4>Proceso de Activacion</h4>
+                        <i class="bi bi-person-check"></i>
+                        <h4>Proceso de Registro</h4>
                     </div>
                     <div class="info-card-body">
                         <div class="process-step">
                             <div class="step-number">1</div>
-                            <div class="step-text">Completa el formulario con los datos del nuevo usuario</div>
+                            <div class="step-text">Completa los datos del nuevo usuario.</div>
                         </div>
                         <div class="process-step">
                             <div class="step-number">2</div>
-                            <div class="step-text">El sistema envia un correo de confirmacion automatico</div>
+                            <div class="step-text">Asigna una contraseña y selecciona el rol correspondiente.</div>
                         </div>
                         <div class="process-step">
                             <div class="step-number">3</div>
-                            <div class="step-text">El usuario confirma su cuenta desde el enlace recibido</div>
+                            <div class="step-text">Guarda la información del usuario.</div>
                         </div>
                         <div class="process-step">
                             <div class="step-number">4</div>
-                            <div class="step-text">¡El usuario ya puede iniciar sesion en el sistema!</div>
+                            <div class="step-text">El usuario podrá iniciar sesión inmediatamente.</div>
                         </div>
                     </div>
                 </div>
@@ -239,7 +235,7 @@
                     <i class="bi bi-lightbulb"></i>
                     <div>
                         <h5>Consejo de Seguridad</h5>
-                        <p>Utiliza una contrasena temporal simple. El sistema forzara al usuario a cambiarla en su primer inicio de sesion despues de confirmar su email.</p>
+                        <p>Asigna una contraseña segura y comparte las credenciales únicamente con el usuario autorizado. Se recomienda cambiar la contraseña después del primer inicio de sesión.</p>
                     </div>
                 </div>
             </div>
@@ -418,23 +414,7 @@
                 await UserManager.AddToRoleAsync(user, model.Rol);
             }
 
-            var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
-            code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-
-            var callbackUrl = NavigationManager.GetUriWithQueryParameters(
-                NavigationManager.ToAbsoluteUri("Account/ConfirmEmail").AbsoluteUri,
-                new Dictionary<string, object?>
-                {
-                    ["userId"] = user.Id,
-                    ["code"] = code
-                });
-
-            await EmailSender.SendConfirmationLinkAsync(
-                user,
-                user.Email!,
-                HtmlEncoder.Default.Encode(callbackUrl));
-
-            mensajeExito = $"Usuario {model.NombreCompleto} creado. Se envio correo a {model.Email}.";
+            mensajeExito = $"Usuario {model.NombreCompleto} creado correctamente. Ya puede iniciar sesión en el sistema.";
 
             model = new Modelo();
             await Task.Delay(3000);

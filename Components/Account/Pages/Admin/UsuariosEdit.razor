@@ -4,6 +4,8 @@
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.EntityFrameworkCore
+@using Microsoft.Extensions.DependencyInjection
+@using Microsoft.Extensions.Logging
 @using System.ComponentModel.DataAnnotations
 @using RamsCottons.Data
 @using RamsCottons.Models
@@ -16,6 +18,8 @@
 @inject NavigationManager NavigationManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
 @inject PermisoService PermisoService
+@inject IServiceScopeFactory ScopeFactory
+@inject ILoggerFactory LoggerFactory
 
 <PageTitle>Editar Usuario | RAMS Cottons</PageTitle>
 
@@ -167,40 +171,6 @@ else
                                     </div>
                                 </div>
 
-                                <!-- Confirmación de Email -->
-                                <div class="form-group full-width">
-                                    <label class="form-label">Confirmación de Email</label>
-                                    <div class="email-confirmation-status">
-                                        <div class="confirmation-info">
-                                            <i class="bi @(usuario.EmailConfirmed ? "bi-check-circle-fill text-success" : "bi-exclamation-triangle-fill text-warning")"></i>
-                                            <span>
-                                                @if (usuario.EmailConfirmed)
-                                                {
-                                                    <span>Email confirmado <span class="text-muted">· El usuario verificó su correo</span></span>
-                                                }
-                                                else
-                                                {
-                                                    <span>Email no confirmado <span class="text-muted">· Pendiente de verificación</span></span>
-                                                }
-                                            </span>
-                                        </div>
-                                        @if (!usuario.EmailConfirmed)
-                                        {
-                                            <button type="button" class="btn-confirm-email" @onclick="ReenviarConfirmacion" disabled="@reenviandoConfirmacion">
-                                                @if (reenviandoConfirmacion)
-                                                {
-                                                    <span class="spinner-border spinner-border-sm"></span>
-                                                }
-                                                else
-                                                {
-                                                    <i class="bi bi-envelope-check"></i>
-                                                }
-                                                @(reenviandoConfirmacion ? "Enviando..." : "Reenviar correo de confirmación")
-                                            </button>
-                                        }
-                                    </div>
-                                </div>
-
                                 <!-- Roles (Selector Visual) -->
                                 <div class="form-group full-width">
                                     <label class="form-label">
@@ -268,7 +238,7 @@ else
 
                                 <!-- Botones de Acción -->
                                 <div class="form-actions full-width">
-                                    <button type="submit" class="btn-submit" disabled="@guardando">
+                                    <button type="submit" class="btn-submit" disabled="@(guardando || restableciendoPassword || passwordRestablecida)">
                                         @(guardando ? "Guardando..." : "Guardar Cambios")
                                     </button>
                                     <button type="button" class="btn-cancel" @onclick="Volver">
@@ -300,6 +270,92 @@ else
                         </div>
                     </div>
                 </div>
+
+                <!-- Restablecimiento de contraseña: formulario independiente -->
+                @if (puedeRestablecerPassword)
+                {
+                    <div class="info-card">
+                        <div class="info-card-header">
+                            <i class="bi bi-key-fill"></i>
+                            <h4>Restablecer contraseña</h4>
+                        </div>
+                        <div class="info-card-body">
+                            <p class="text-muted small">
+                                Asigna una nueva contraseña al usuario.
+                            </p>
+
+                            <EditForm Model="modeloPassword"
+                                      OnValidSubmit="RestablecerPassword"
+                                      FormName="restablecerPassword">
+                                <DataAnnotationsValidator />
+
+                                <div class="form-group mb-3">
+                                    <label for="reset-password" class="form-label">
+                                        Nueva contraseña
+                                    </label>
+                                    <div class="input-wrapper">
+                                        <i class="bi bi-lock input-icon"></i>
+                                        <InputText id="reset-password"
+                                                   type="password"
+                                                   @bind-Value="modeloPassword.NuevaPassword"
+                                                   class="form-control"
+                                                   autocomplete="new-password"
+                                                   placeholder="Nueva contraseña"
+                                                   disabled="@(restableciendoPassword || passwordRestablecida)" />
+                                    </div>
+                                    <ValidationMessage For="() => modeloPassword.NuevaPassword"
+                                                       class="validation-message" />
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label for="reset-confirm-password" class="form-label">
+                                        Confirmar contraseña
+                                    </label>
+                                    <div class="input-wrapper">
+                                        <i class="bi bi-lock input-icon"></i>
+                                        <InputText id="reset-confirm-password"
+                                                   type="password"
+                                                   @bind-Value="modeloPassword.ConfirmarPassword"
+                                                   class="form-control"
+                                                   autocomplete="new-password"
+                                                   placeholder="Repite la contraseña"
+                                                   disabled="@(restableciendoPassword || passwordRestablecida)" />
+                                    </div>
+                                    <ValidationMessage For="() => modeloPassword.ConfirmarPassword"
+                                                       class="validation-message" />
+                                </div>
+
+                                <p class="text-muted small">
+                                    Mínimo 6 caracteres, una mayúscula,
+                                    una minúscula y un número.
+                                </p>
+
+                                <div class="small mb-3"
+                                     style="background: #fff8db; color: #594800;
+                                            padding: 12px; border-radius: 8px;">
+                                    <i class="bi bi-info-circle me-1"></i>
+                                    La contraseña anterior dejará de ser válida.
+                                    No se enviará ningún correo.
+                                    Verifica la identidad del usuario y entrega
+                                    la nueva contraseña de forma segura.
+                                    Al terminar, volverás al listado;
+                                    los cambios de datos sin guardar se perderán.
+                                </div>
+
+                                <button type="submit"
+                                        class="btn w-100 fw-semibold"
+                                        style="background: #ffe45c; color: #222;
+                                               border: 0; border-radius: 8px; padding: 10px;"
+                                        disabled="@(guardando || restableciendoPassword || passwordRestablecida)">
+                                    <i class="bi bi-key me-1"></i>
+                                    @(restableciendoPassword
+                                        ? "Restableciendo..."
+                                        : "Restablecer contraseña")
+                                </button>
+                            </EditForm>
+                        </div>
+                    </div>
+                }
 
                 <!-- Tarjeta de Roles -->
                 <div class="info-card">
@@ -370,7 +426,11 @@ else
     private string rolOriginal = "";
     private bool cargandoInicial = true;
     private bool guardando;
-    private bool reenviandoConfirmacion;
+    private bool puedeRestablecerPassword;
+    private bool restableciendoPassword;
+    private bool passwordRestablecida;
+    private string? idUsuarioActual;
+    private PasswordResetModel modeloPassword = new();
     private string? error;
     private string? mensajeExito;
     private List<IdentityRole> roles = new();
@@ -394,6 +454,7 @@ else
         }
 
         esSuperAdminActual = userPermiso.IsInRole("SuperAdministrador");
+        idUsuarioActual = UserManager.GetUserId(userPermiso);
 
         puedeActivarDesactivarUsuarios = await PermisoService.TienePermisoAsync(
             userPermiso,
@@ -434,6 +495,9 @@ else
     {
         cargandoInicial = true;
         error = null;
+        puedeRestablecerPassword = false;
+        passwordRestablecida = false;
+        modeloPassword = new();
 
         try
         {
@@ -449,6 +513,15 @@ else
                     NavigationManager.NavigateTo("/admin/usuarios", true);
                     return;
                 }
+
+                // Este módulo actualmente administra SuperAdministrador y Administrador.
+                // Solo un SuperAdministrador puede restablecer a un Administrador.
+                puedeRestablecerPassword =
+                    esSuperAdminActual &&
+                    !string.IsNullOrEmpty(idUsuarioActual) &&
+                    usuario.Id != idUsuarioActual &&
+                    userRoles.Contains("Administrador") &&
+                    !userRoles.Contains("SuperAdministrador");
 
                 rolOriginal = userRoles.FirstOrDefault() ?? "";
                 estadoOriginal = usuario.Activo;
@@ -497,6 +570,9 @@ else
 
     private async Task Guardar()
     {
+        if (guardando || restableciendoPassword || passwordRestablecida)
+            return;
+
         var authStatePermisoGuardar = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         var userPermisoGuardar = authStatePermisoGuardar.User;
 
@@ -535,6 +611,9 @@ else
             error = "No tienes permiso para asignar el rol SuperAdministrador.";
             return;
         }
+
+        if (guardando || restableciendoPassword || passwordRestablecida)
+            return;
 
         guardando = true;
         error = null;
@@ -623,29 +702,147 @@ else
         }
     }
 
-    private Task ReenviarConfirmacion()
+    private async Task RestablecerPassword()
     {
-        if (usuario is null || usuario.EmailConfirmed)
-            return Task.CompletedTask;
+        if (guardando || restableciendoPassword || passwordRestablecida)
+            return;
 
-        reenviandoConfirmacion = true;
+        if (usuario is null || !puedeRestablecerPassword)
+        {
+            error = "No tienes permiso para restablecer esta contraseña.";
+            return;
+        }
+
+        var objetivoId = usuario.Id;
+        var nuevaPassword = modeloPassword.NuevaPassword;
+        var confirmarPassword = modeloPassword.ConfirmarPassword;
+
+        restableciendoPassword = true;
         error = null;
         mensajeExito = null;
 
+        var logger = LoggerFactory.CreateLogger("RamsCottons.UsuarioEdit");
+
         try
         {
-            mensajeExito = $"📧 Correo de confirmación reenviado a {usuario.Email}";
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var principal = authState.User;
+
+            if (principal.Identity?.IsAuthenticated != true ||
+                !principal.IsInRole("SuperAdministrador"))
+            {
+                error = "No tienes permiso para restablecer esta contraseña.";
+                return;
+            }
+
+            // Usar un alcance nuevo para consultar los datos actuales de Identity
+            // y evitar depender de las entidades cargadas al abrir la pantalla.
+            await using var scope = ScopeFactory.CreateAsyncScope();
+            var userManager = scope.ServiceProvider
+                .GetRequiredService<UserManager<ApplicationUser>>();
+            var actor = await userManager.GetUserAsync(principal);
+
+            if (actor is null ||
+                !actor.Activo ||
+                actor.Id == objetivoId ||
+                !await userManager.IsInRoleAsync(actor, "SuperAdministrador") ||
+                !await PermisoService.TienePermisoAsync(
+                    principal, Permissions.Usuarios_Editar))
+            {
+                error = "No tienes permiso para restablecer esta contraseña.";
+                return;
+            }
+
+            var objetivo = await userManager.FindByIdAsync(objetivoId);
+
+            if (objetivo is null)
+            {
+                error = "El usuario ya no existe.";
+                return;
+            }
+
+            var rolesObjetivo = await userManager.GetRolesAsync(objetivo);
+
+            if (!rolesObjetivo.Contains("Administrador") ||
+                rolesObjetivo.Contains("SuperAdministrador"))
+            {
+                error = "No tienes permiso para restablecer esta contraseña.";
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(nuevaPassword) ||
+                nuevaPassword.Length < 6 ||
+                nuevaPassword.Length > 100 ||
+                nuevaPassword != confirmarPassword)
+            {
+                error = "Verifica la nueva contraseña y su confirmación.";
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(objetivo.PasswordHash) &&
+                userManager.PasswordHasher.VerifyHashedPassword(
+                    objetivo, objetivo.PasswordHash, nuevaPassword)
+                    != PasswordVerificationResult.Failed)
+            {
+                error = "La nueva contraseña debe ser diferente de la anterior.";
+                return;
+            }
+
+            // El token se genera y consume en el servidor. No se envía por correo.
+            var token = await userManager.GeneratePasswordResetTokenAsync(objetivo);
+            var result = await userManager.ResetPasswordAsync(
+                objetivo, token, nuevaPassword);
+
+            if (!result.Succeeded)
+            {
+                error = string.Join(", ", result.Errors.Select(e => e.Description));
+                return;
+            }
+
+            passwordRestablecida = true;
+
+            logger.LogInformation(
+                "Restablecimiento administrativo de contraseña. ActorId: {ActorId}, UsuarioId: {UsuarioId}",
+                actor.Id, objetivo.Id);
+
+            mensajeExito = "Contraseña restablecida correctamente.";
+            modeloPassword = new();
+
+            // Regresar al listado con una nueva carga para no reutilizar
+            // las entidades de Identity que quedaron en el circuito anterior.
+            StateHasChanged();
+            await Task.Delay(1800);
+            NavigationManager.NavigateTo("/admin/usuarios", forceLoad: true);
         }
         catch (Exception ex)
         {
-            error = $"Error al reenviar correo: {ex.Message}";
+            logger.LogError(
+                "Error durante el restablecimiento administrativo. UsuarioId: {UsuarioId}, Tipo: {Tipo}",
+                objetivoId, ex.GetType().Name);
+
+            error = passwordRestablecida
+                ? "La contraseña se restableció, pero no se pudo regresar al listado."
+                : "No se pudo completar el restablecimiento de contraseña.";
         }
         finally
         {
-            reenviandoConfirmacion = false;
+            modeloPassword = new();
+            restableciendoPassword = false;
         }
+    }
 
-        return Task.CompletedTask;
+    private sealed class PasswordResetModel
+    {
+        [Required(ErrorMessage = "Ingresa la nueva contraseña.")]
+        [StringLength(100, MinimumLength = 6,
+            ErrorMessage = "La contraseña debe contener entre 6 y 100 caracteres.")]
+        [DataType(DataType.Password)]
+        public string NuevaPassword { get; set; } = "";
+
+        [Required(ErrorMessage = "Confirma la nueva contraseña.")]
+        [DataType(DataType.Password)]
+        [Compare(nameof(NuevaPassword), ErrorMessage = "Las contraseñas no coinciden.")]
+        public string ConfirmarPassword { get; set; } = "";
     }
 
     private void Volver()

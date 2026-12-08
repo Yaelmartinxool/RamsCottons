@@ -1,76 +1,752 @@
-﻿@page "/Account/Manage/TwoFactorAuthentication"
+﻿
+@page "/Account/Manage/TwoFactorAuthentication"
 
+@using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Http.Features
 @using Microsoft.AspNetCore.Identity
 @using RamsCottons.Data
+
+@attribute [Authorize]
 
 @inject UserManager<ApplicationUser> UserManager
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IdentityUserAccessor UserAccessor
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Two-factor authentication (2FA)</PageTitle>
+<PageTitle>Seguridad | Rams Cottons</PageTitle>
 
-<StatusMessage />
-<h3>Two-factor authentication (2FA)</h3>
-@if (canTrack)
-{
-    if (is2faEnabled)
+<div class="rc-security-container">
+
+    <StatusMessage />
+
+    <!-- ENCABEZADO -->
+
+    <div class="rc-security-header">
+
+        <div class="rc-security-icon">
+            <i class="bi bi-shield-check"></i>
+        </div>
+
+        <div>
+            <h2>Seguridad de la cuenta</h2>
+            <p>Protege tu cuenta contra accesos no autorizados.</p>
+        </div>
+
+    </div>
+
+    @if (canTrack)
     {
-        if (recoveryCodesLeft == 0)
+        <!-- AUTENTICACIÓN DE DOS FACTORES -->
+
+        <div class="rc-security-card">
+
+            <div class="rc-security-card-header">
+
+                <div>
+                    <h3>Autenticación de dos factores</h3>
+                    <p>Agrega una capa adicional de protección.</p>
+                </div>
+
+                @if (is2faEnabled)
+                {
+                    <span class="rc-security-badge enabled">
+                        <i class="bi bi-check-circle-fill"></i>
+                        Activada
+                    </span>
+                }
+                else
+                {
+                    <span class="rc-security-badge disabled">
+                        <i class="bi bi-shield-exclamation"></i>
+                        Desactivada
+                    </span>
+                }
+
+            </div>
+
+            <!-- APLICACIÓN DE AUTENTICACIÓN -->
+
+            <div class="rc-security-app">
+
+                <div class="rc-security-app-icon">
+                    <i class="bi bi-phone"></i>
+                </div>
+
+                <div class="rc-security-app-content">
+
+                    <h4>Aplicación de autenticación</h4>
+
+                    <p>
+                        Utiliza Google Authenticator o Microsoft
+                        Authenticator para generar códigos de
+                        seguridad temporales.
+                    </p>
+
+                    <div class="rc-security-note">
+
+                        <i class="bi bi-check-circle"></i>
+
+                        No requiere correo electrónico ni WhatsApp.
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="rc-security-actions">
+
+                @if (!hasAuthenticator || !is2faEnabled)
+                {
+                    <a href="Account/Manage/EnableAuthenticator"
+                       class="rc-security-btn primary">
+
+                        <i class="bi bi-shield-plus"></i>
+
+                        Configurar autenticación
+
+                    </a>
+                }
+                else
+                {
+                    <a href="Account/Manage/EnableAuthenticator"
+                       class="rc-security-btn secondary">
+
+                        <i class="bi bi-gear"></i>
+
+                        Configurar aplicación
+
+                    </a>
+                }
+
+                @if (hasAuthenticator)
+                {
+                    <a href="Account/Manage/ResetAuthenticator"
+                       class="rc-security-btn secondary">
+
+                        <i class="bi bi-arrow-clockwise"></i>
+
+                        Restablecer aplicación
+
+                    </a>
+                }
+
+            </div>
+
+        </div>
+
+        @if (is2faEnabled)
         {
-            <div class="alert alert-danger">
-                <strong>You have no recovery codes left.</strong>
-                <p>You must <a href="Account/Manage/GenerateRecoveryCodes">generate a new set of recovery codes</a> before you can log in with a recovery code.</p>
+            <!-- CÓDIGOS DE RECUPERACIÓN -->
+
+            <div class="rc-security-card">
+
+                <div class="rc-security-card-header">
+
+                    <div>
+                        <h3>Códigos de recuperación</h3>
+
+                        <p>
+                            Recupera el acceso si pierdes tu
+                            dispositivo de autenticación.
+                        </p>
+                    </div>
+
+                    <div class="rc-security-app-icon">
+                        <i class="bi bi-key"></i>
+                    </div>
+
+                </div>
+
+                <div class="rc-recovery-summary">
+
+                    <div class="rc-recovery-number">
+                        @recoveryCodesLeft
+                    </div>
+
+                    <div>
+                        <strong>Códigos disponibles</strong>
+
+                        <p>
+                            Cada código puede utilizarse una sola vez.
+                        </p>
+                    </div>
+
+                </div>
+
+                @if (recoveryCodesLeft == 0)
+                {
+                    <div class="rc-security-alert danger">
+
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+
+                        <div>
+                            <strong>No tienes códigos disponibles.</strong>
+
+                            <p>
+                                Genera nuevos códigos para poder
+                                recuperar el acceso a tu cuenta.
+                            </p>
+                        </div>
+
+                    </div>
+                }
+                else if (recoveryCodesLeft <= 3)
+                {
+                    <div class="rc-security-alert warning">
+
+                        <i class="bi bi-exclamation-circle-fill"></i>
+
+                        <div>
+                            <strong>
+                                Te quedan pocos códigos de recuperación.
+                            </strong>
+
+                            <p>
+                                Te recomendamos generar un nuevo conjunto.
+                            </p>
+                        </div>
+
+                    </div>
+                }
+
+                <div class="rc-security-actions">
+
+                    <a href="Account/Manage/GenerateRecoveryCodes"
+                       class="rc-security-btn primary">
+
+                        <i class="bi bi-key"></i>
+
+                        Generar nuevos códigos
+
+                    </a>
+
+                </div>
+
+            </div>
+
+            <!-- NAVEGADOR RECORDADO -->
+
+            @if (isMachineRemembered)
+            {
+                <div class="rc-security-card">
+
+                    <div class="rc-security-card-header">
+
+                        <div>
+                            <h3>Navegador de confianza</h3>
+
+                            <p>
+                                Este navegador está configurado para
+                                recordar tu autenticación.
+                            </p>
+                        </div>
+
+                        <div class="rc-security-app-icon">
+                            <i class="bi bi-laptop"></i>
+                        </div>
+
+                    </div>
+
+                    <form @formname="forget-browser"
+                          @onsubmit="OnSubmitForgetBrowserAsync"
+                          method="post">
+
+                        <AntiforgeryToken />
+
+                        <div class="rc-security-actions">
+
+                            <button type="submit"
+                                    class="rc-security-btn secondary">
+
+                                <i class="bi bi-x-circle"></i>
+
+                                Olvidar este navegador
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+            }
+
+            <!-- DESACTIVAR AUTENTICACIÓN -->
+
+            <div class="rc-security-card">
+
+                <div class="rc-security-card-header">
+
+                    <div>
+                        <h3>Desactivar autenticación</h3>
+
+                        <p>
+                            Elimina la verificación adicional
+                            al iniciar sesión.
+                        </p>
+                    </div>
+
+                    <div class="rc-security-app-icon danger-icon">
+                        <i class="bi bi-shield-exclamation"></i>
+                    </div>
+
+                </div>
+
+                <div class="rc-security-actions">
+
+                    <a href="Account/Manage/Disable2fa"
+                       class="rc-security-btn danger">
+
+                        <i class="bi bi-shield-x"></i>
+
+                        Desactivar autenticación
+
+                    </a>
+
+                </div>
+
             </div>
         }
-        else if (recoveryCodesLeft == 1)
+        else
         {
-            <div class="alert alert-danger">
-                <strong>You have 1 recovery code left.</strong>
-                <p>You can <a href="Account/Manage/GenerateRecoveryCodes">generate a new set of recovery codes</a>.</p>
+            <!-- INFORMACIÓN PARA USUARIOS SIN 2FA -->
+
+            <div class="rc-security-card">
+
+                <div class="rc-security-card-header">
+
+                    <div>
+                        <h3>¿Cómo funciona?</h3>
+
+                        <p>
+                            Tres pasos para proteger tu acceso.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="rc-security-steps">
+
+                    <div class="rc-security-step">
+
+                        <div class="rc-security-step-icon">
+                            <i class="bi bi-lock"></i>
+                        </div>
+
+                        <div>
+                            <h4>1. Ingresa tus credenciales</h4>
+
+                            <p>
+                                Utiliza tu usuario y contraseña habituales.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="rc-security-step">
+
+                        <div class="rc-security-step-icon">
+                            <i class="bi bi-phone"></i>
+                        </div>
+
+                        <div>
+                            <h4>2. Consulta tu código</h4>
+
+                            <p>
+                                Abre la aplicación de autenticación
+                                en tu celular.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="rc-security-step">
+
+                        <div class="rc-security-step-icon">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+
+                        <div>
+                            <h4>3. Verifica tu identidad</h4>
+
+                            <p>
+                                Introduce el código temporal para
+                                acceder al sistema.
+                            </p>
+                        </div>
+
+                    </div>
+
+                </div>
+
             </div>
         }
-        else if (recoveryCodesLeft <= 3)
-        {
-            <div class="alert alert-warning">
-                <strong>You have @recoveryCodesLeft recovery codes left.</strong>
-                <p>You should <a href="Account/Manage/GenerateRecoveryCodes">generate a new set of recovery codes</a>.</p>
-            </div>
-        }
-
-        if (isMachineRemembered)
-        {
-            <form style="display: inline-block" @formname="forget-browser" @onsubmit="OnSubmitForgetBrowserAsync" method="post">
-                <AntiforgeryToken />
-                <button type="submit" class="btn btn-primary">Forget this browser</button>
-            </form>
-        }
-
-        <a href="Account/Manage/Disable2fa" class="btn btn-primary">Disable 2FA</a>
-        <a href="Account/Manage/GenerateRecoveryCodes" class="btn btn-primary">Reset recovery codes</a>
-    }
-
-    <h4>Authenticator app</h4>
-    @if (!hasAuthenticator)
-    {
-        <a href="Account/Manage/EnableAuthenticator" class="btn btn-primary">Add authenticator app</a>
     }
     else
     {
-        <a href="Account/Manage/EnableAuthenticator" class="btn btn-primary">Set up authenticator app</a>
-        <a href="Account/Manage/ResetAuthenticator" class="btn btn-primary">Reset authenticator app</a>
+        <div class="rc-security-alert warning">
+
+            <i class="bi bi-exclamation-triangle-fill"></i>
+
+            <div>
+
+                <strong>Consentimiento de privacidad requerido</strong>
+
+                <p>
+                    Debes aceptar la política de privacidad y cookies
+                    antes de habilitar la autenticación de dos factores.
+                </p>
+
+            </div>
+
+        </div>
     }
-}
-else
-{
-    <div class="alert alert-danger">
-        <strong>Privacy and cookie policy have not been accepted.</strong>
-        <p>You must accept the policy before you can enable two factor authentication.</p>
-    </div>
-}
+
+</div>
+
+<style>
+
+    .rc-security-container {
+        width: 100%;
+        max-width: 1000px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding-bottom: 30px;
+    }
+
+    /* Encabezado */
+
+    .rc-security-header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 4px;
+    }
+
+    .rc-security-icon {
+        width: 56px;
+        height: 56px;
+        min-width: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff3bf;
+        color: #806500;
+        border-radius: 12px;
+        font-size: 26px;
+    }
+
+    .rc-security-header h2 {
+        color: #1f2937;
+        font-size: 24px;
+        font-weight: 700;
+        margin: 0 0 5px;
+    }
+
+    .rc-security-header p {
+        color: #6b7280;
+        font-size: 14px;
+        margin: 0;
+    }
+
+    /* Tarjetas */
+
+    .rc-security-card {
+        background: #ffffff;
+        border: 1px solid #e2e5e9;
+        border-radius: 14px;
+        padding: 24px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
+    }
+
+    .rc-security-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 18px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid #eeeeee;
+    }
+
+    .rc-security-card-header h3 {
+        color: #1f2937;
+        font-size: 17px;
+        font-weight: 700;
+        margin: 0 0 6px;
+    }
+
+    .rc-security-card-header p {
+        color: #6b7280;
+        font-size: 13px;
+        line-height: 1.5;
+        margin: 0;
+    }
+
+    /* Estado de autenticación */
+
+    .rc-security-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 20px;
+        padding: 7px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .rc-security-badge.enabled {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .rc-security-badge.disabled {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    /* Aplicación */
+
+    .rc-security-app {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .rc-security-app-icon {
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f3f4f6;
+        color: #374151;
+        border-radius: 10px;
+        font-size: 23px;
+    }
+
+    .rc-security-app-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .rc-security-app-content h4,
+    .rc-security-step h4 {
+        color: #1f2937;
+        font-size: 15px;
+        font-weight: 650;
+        margin: 0 0 7px;
+    }
+
+    .rc-security-app-content p,
+    .rc-security-step p {
+        color: #6b7280;
+        font-size: 13px;
+        line-height: 1.6;
+        margin: 0;
+    }
+
+    .rc-security-note {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        color: #15803d;
+        font-size: 12px;
+        margin-top: 12px;
+    }
+
+    /* Botones */
+
+    .rc-security-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding-top: 18px;
+        margin-top: 20px;
+        border-top: 1px solid #eeeeee;
+    }
+
+    .rc-security-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 18px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        border: 1px solid transparent;
+        transition: background 0.2s;
+    }
+
+    .rc-security-btn.primary {
+        background: #ffe34f;
+        color: #222222;
+    }
+
+    .rc-security-btn.primary:hover {
+        background: #f4d52e;
+        color: #222222;
+    }
+
+    .rc-security-btn.secondary {
+        background: #ffffff;
+        border-color: #d9dde3;
+        color: #374151;
+    }
+
+    .rc-security-btn.secondary:hover {
+        background: #f3f4f6;
+        color: #222222;
+    }
+
+    .rc-security-btn.danger {
+        background: #ffffff;
+        color: #dc2626;
+        border-color: #fecaca;
+    }
+
+    .rc-security-btn.danger:hover {
+        background: #fef2f2;
+        color: #b91c1c;
+    }
+
+    .rc-security-app-icon.danger-icon {
+        background: #fef2f2;
+        color: #dc2626;
+    }
+
+    /* Códigos de recuperación */
+
+    .rc-recovery-summary {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 18px;
+        background: #f8f9fa;
+        border-radius: 10px;
+    }
+
+    .rc-recovery-number {
+        font-size: 34px;
+        font-weight: 700;
+        color: #1f2937;
+        min-width: 45px;
+        text-align: center;
+    }
+
+    .rc-recovery-summary strong {
+        font-size: 14px;
+        color: #374151;
+    }
+
+    .rc-recovery-summary p {
+        font-size: 12px;
+        color: #6b7280;
+        margin: 4px 0 0;
+    }
+
+    /* Alertas */
+
+    .rc-security-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 15px;
+        border-radius: 9px;
+        margin-top: 15px;
+        font-size: 13px;
+    }
+
+    .rc-security-alert.warning {
+        background: #fffbeb;
+        color: #92400e;
+        border: 1px solid #fde68a;
+    }
+
+    .rc-security-alert.danger {
+        background: #fef2f2;
+        color: #b91c1c;
+        border: 1px solid #fecaca;
+    }
+
+    .rc-security-alert p {
+        margin: 5px 0 0;
+        line-height: 1.5;
+    }
+
+    /* Pasos informativos */
+
+    .rc-security-steps {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .rc-security-step {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .rc-security-step-icon {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff6c5;
+        color: #806500;
+        border-radius: 10px;
+        font-size: 20px;
+    }
+
+    /* Diseño adaptable */
+
+    @@media (max-width: 768px) {
+
+        .rc-security-card {
+            padding: 18px;
+        }
+
+        .rc-security-header h2 {
+            font-size: 20px;
+        }
+
+        .rc-security-card-header {
+            flex-wrap: wrap;
+        }
+
+        .rc-security-actions {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .rc-security-btn {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .rc-security-header p {
+            font-size: 12px;
+        }
+
+    }
+
+</style>
 
 @code {
+
     private bool canTrack;
     private bool hasAuthenticator;
     private int recoveryCodesLeft;
@@ -82,12 +758,23 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        var user = await UserAccessor.GetRequiredUserAsync(HttpContext);
-        canTrack = HttpContext.Features.Get<ITrackingConsentFeature>()?.CanTrack ?? true;
-        hasAuthenticator = await UserManager.GetAuthenticatorKeyAsync(user) is not null;
-        is2faEnabled = await UserManager.GetTwoFactorEnabledAsync(user);
-        isMachineRemembered = await SignInManager.IsTwoFactorClientRememberedAsync(user);
-        recoveryCodesLeft = await UserManager.CountRecoveryCodesAsync(user);
+        var user = await UserAccessor
+            .GetRequiredUserAsync(HttpContext);
+
+        canTrack = HttpContext.Features
+            .Get<ITrackingConsentFeature>()?.CanTrack ?? true;
+
+        hasAuthenticator = await UserManager
+            .GetAuthenticatorKeyAsync(user) is not null;
+
+        is2faEnabled = await UserManager
+            .GetTwoFactorEnabledAsync(user);
+
+        isMachineRemembered = await SignInManager
+            .IsTwoFactorClientRememberedAsync(user);
+
+        recoveryCodesLeft = await UserManager
+            .CountRecoveryCodesAsync(user);
     }
 
     private async Task OnSubmitForgetBrowserAsync()
@@ -95,7 +782,10 @@ else
         await SignInManager.ForgetTwoFactorClientAsync();
 
         RedirectManager.RedirectToCurrentPageWithStatus(
-            "The current browser has been forgotten. When you login again from this browser you will be prompted for your 2fa code.",
-            HttpContext);
+            "El navegador ha sido olvidado correctamente. " +
+            "La próxima vez que inicies sesión se solicitará " +
+            "tu código de autenticación.",
+            HttpContext
+        );
     }
 }

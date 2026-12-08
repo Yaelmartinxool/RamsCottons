@@ -1,86 +1,107 @@
-﻿@page "/Account/Manage/DeletePersonalData"
+﻿
+@page "/Account/Manage/DeletePersonalData"
 
-@using System.ComponentModel.DataAnnotations
-@using Microsoft.AspNetCore.Identity
-@using RamsCottons.Data
+@using Microsoft.AspNetCore.Authorization
 
-@inject UserManager<ApplicationUser> UserManager
-@inject SignInManager<ApplicationUser> SignInManager
-@inject IdentityUserAccessor UserAccessor
-@inject IdentityRedirectManager RedirectManager
-@inject ILogger<DeletePersonalData> Logger
+@attribute [Authorize]
 
-<PageTitle>Delete Personal Data</PageTitle>
+<PageTitle>Administración de cuenta | Rams Cottons</PageTitle>
 
-<StatusMessage Message="@message" />
+<div class="rc-delete-container">
 
-<h3>Delete Personal Data</h3>
+    <div class="rc-delete-card">
 
-<div class="alert alert-warning" role="alert">
-    <p>
-        <strong>Deleting this data will permanently remove your account, and this cannot be recovered.</strong>
-    </p>
+        <div class="rc-delete-icon">
+            <i class="bi bi-shield-lock"></i>
+        </div>
+
+        <h2>Administración de cuenta</h2>
+
+        <p>
+            La eliminación directa de cuentas no está
+            disponible en este sistema.
+        </p>
+
+        <p>
+            Si necesitas solicitar la desactivación de tu cuenta
+            o realizar cambios en tu información, contacta
+            a un administrador autorizado.
+        </p>
+
+        <a href="Account/Manage/PersonalData"
+           class="rc-delete-button">
+
+            <i class="bi bi-arrow-left"></i>
+
+            Regresar a datos personales
+
+        </a>
+
+    </div>
+
 </div>
 
-<div>
-    <EditForm Model="Input" FormName="delete-user" OnValidSubmit="OnValidSubmitAsync" method="post">
-        <DataAnnotationsValidator />
-        <ValidationSummary class="text-danger" role="alert" />
-        @if (requirePassword)
-        {
-            <div class="form-floating mb-3">
-                <InputText type="password" @bind-Value="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="Please enter your password." />
-                <label for="password" class="form-label">Password</label>
-                <ValidationMessage For="() => Input.Password" class="text-danger" />
-            </div>
-        }
-        <button class="w-100 btn btn-lg btn-danger" type="submit">Delete data and close my account</button>
-    </EditForm>
-</div>
+<style>
 
-@code {
-    private string? message;
-    private ApplicationUser user = default!;
-    private bool requirePassword;
-
-    [CascadingParameter]
-    private HttpContext HttpContext { get; set; } = default!;
-
-    [SupplyParameterFromForm]
-    private InputModel Input { get; set; } = new();
-
-    protected override async Task OnInitializedAsync()
-    {
-        Input ??= new();
-        user = await UserAccessor.GetRequiredUserAsync(HttpContext);
-        requirePassword = await UserManager.HasPasswordAsync(user);
+    .rc-delete-container {
+        width: 100%;
+        max-width: 700px;
     }
 
-    private async Task OnValidSubmitAsync()
-    {
-        if (requirePassword && !await UserManager.CheckPasswordAsync(user, Input.Password))
-        {
-            message = "Error: Incorrect password.";
-            return;
-        }
-
-        var result = await UserManager.DeleteAsync(user);
-        if (!result.Succeeded)
-        {
-            throw new InvalidOperationException("Unexpected error occurred deleting user.");
-        }
-
-        await SignInManager.SignOutAsync();
-
-        var userId = await UserManager.GetUserIdAsync(user);
-        Logger.LogInformation("User with ID '{UserId}' deleted themselves.", userId);
-
-        RedirectManager.RedirectToCurrentPage();
+    .rc-delete-card {
+        background: #ffffff;
+        border: 1px solid #e2e5e9;
+        border-radius: 14px;
+        padding: 40px 30px;
+        text-align: center;
     }
 
-    private sealed class InputModel
-    {
-        [DataType(DataType.Password)]
-        public string Password { get; set; } = "";
+    .rc-delete-icon {
+        width: 70px;
+        height: 70px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff3bf;
+        color: #806500;
+        border-radius: 16px;
+        font-size: 32px;
+        margin: 0 auto 22px;
     }
-}
+
+    .rc-delete-card h2 {
+        color: #1f2937;
+        font-size: 23px;
+        font-weight: 700;
+        margin-bottom: 15px;
+    }
+
+    .rc-delete-card p {
+        color: #6b7280;
+        font-size: 14px;
+        line-height: 1.7;
+        max-width: 450px;
+        margin: 0 auto 15px;
+    }
+
+    .rc-delete-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        background: #ffe34f;
+        color: #222222;
+        padding: 12px 20px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        margin-top: 15px;
+    }
+
+    .rc-delete-button:hover {
+        background: #f4d52e;
+        color: #222222;
+    }
+
+</style>

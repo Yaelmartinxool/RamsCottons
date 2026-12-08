@@ -142,10 +142,6 @@
                         <span class="menu-text">Iniciar Sesión</span>
                     </NavLink>
 
-                    <NavLink class="menu-item" href="Account/Register">
-                        <i class="bi bi-person-plus"></i>
-                        <span class="menu-text">Registrarse</span>
-                    </NavLink>
                 </NotAuthorized>
             </AuthorizeView>
         </nav>
@@ -160,19 +156,44 @@
             }
 
             <div class="footer-section">
-                <div class="profile-info">
-                    <i class="bi bi-person-circle me-2" style="color: #ffd700;"></i>
+                <details class="rc-nav-account">
+                    <summary class="profile-info rc-nav-account-summary"
+                             aria-label="Opciones de mi cuenta">
+                        <i class="bi bi-person-circle me-2" style="color: #ffd700;" aria-hidden="true"></i>
 
-                    <div class="menu-text">
-                        <div style="color: white; font-weight: 500;">
-                            @context.User.Identity?.Name
+                        <div class="menu-text">
+                            <div style="color: white; font-weight: 500;">
+                                @context.User.Identity?.Name
+                            </div>
+
+                            <div style="color: #ffd700; font-size: 0.8rem;">
+                                @(esSuperAdmin ? "Super Administrador" : "Administrador")
+                            </div>
                         </div>
 
-                        <div style="color: #ffd700; font-size: 0.8rem;">
-                            @(esSuperAdmin ? "Super Administrador" : "Administrador")
-                        </div>
+                        <i class="bi bi-chevron-down rc-nav-account-chevron" aria-hidden="true"></i>
+                    </summary>
+
+                    <div class="rc-nav-account-links">
+                        <a class="rc-nav-account-link"
+                           href="Account/Manage"
+                           data-enhance-nav="false"
+                           aria-label="Mi cuenta"
+                           title="Mi cuenta">
+                            <i class="bi bi-person" aria-hidden="true"></i>
+                            <span class="menu-text">Mi cuenta</span>
+                        </a>
+
+                        <a class="rc-nav-account-link"
+                           href="Account/Manage/ChangePassword"
+                           data-enhance-nav="false"
+                           aria-label="Cambiar contraseña"
+                           title="Cambiar contraseña">
+                            <i class="bi bi-lock" aria-hidden="true"></i>
+                            <span class="menu-text">Cambiar contraseña</span>
+                        </a>
                     </div>
-                </div>
+                </details>
 
                 <form action="Account/Logout" method="post" style="margin-top: 1rem;">
                     <AntiforgeryToken />
@@ -331,6 +352,85 @@
         font-size: 1.2rem;
         min-width: 1.8rem;
         color: #aaa;
+    }
+
+    /* Menú de cuenta: independiente de los permisos de los módulos */
+    .footer-section .rc-nav-account {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .footer-section .rc-nav-account-summary {
+        cursor: pointer;
+        list-style: none;
+        gap: 4px;
+        min-width: 0;
+        transition: background-color 0.2s;
+    }
+
+    .footer-section .rc-nav-account-summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .footer-section .rc-nav-account-summary::marker {
+        content: "";
+    }
+
+    .footer-section .rc-nav-account-summary:hover {
+        background-color: rgba(255, 255, 255, 0.09);
+    }
+
+    .footer-section .rc-nav-account-chevron {
+        color: #aaa;
+        font-size: 0.8rem;
+        flex-shrink: 0;
+        transition: transform 0.2s;
+    }
+
+    .footer-section .rc-nav-account[open] .rc-nav-account-chevron {
+        transform: rotate(180deg);
+    }
+
+    .footer-section .rc-nav-account-links {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 5px;
+        margin-top: 6px;
+        background-color: rgba(255, 255, 255, 0.035);
+        border-radius: 8px;
+    }
+
+    .footer-section .rc-nav-account-link {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        padding: 9px 8px;
+        border-radius: 6px;
+        color: #e4e4e4;
+        font-size: 0.85rem;
+        line-height: 1.35;
+        text-decoration: none;
+        transition: background-color 0.2s, color 0.2s;
+    }
+
+    .footer-section .rc-nav-account-link i {
+        color: #ffd700;
+        font-size: 1rem;
+        flex: 0 0 20px;
+        text-align: center;
+    }
+
+    .footer-section .rc-nav-account-link:hover {
+        background-color: rgba(255, 215, 0, 0.10);
+        color: #ffd700;
+    }
+
+    .footer-section .rc-nav-account-summary:focus-visible,
+    .footer-section .rc-nav-account-link:focus-visible {
+        outline: 2px solid #ffd700;
+        outline-offset: 2px;
     }
 </style>
 

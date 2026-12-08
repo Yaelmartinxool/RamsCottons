@@ -1,34 +1,550 @@
-﻿@page "/Account/Manage/PersonalData"
+﻿
+@page "/Account/Manage/PersonalData"
+
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Identity
+@using RamsCottons.Data
+
+@attribute [Authorize]
 
 @inject IdentityUserAccessor UserAccessor
+@inject UserManager<ApplicationUser> UserManager
 
-<PageTitle>Personal Data</PageTitle>
+<PageTitle>Datos personales | Rams Cottons</PageTitle>
 
 <StatusMessage />
-<h3>Personal Data</h3>
 
-<div class="row">
-    <div class="col-md-6">
-        <p>Your account contains personal data that you have given us. This page allows you to download or delete that data.</p>
-        <p>
-            <strong>Deleting this data will permanently remove your account, and this cannot be recovered.</strong>
-        </p>
-        <form action="Account/Manage/DownloadPersonalData" method="post">
-            <AntiforgeryToken />
-            <button class="btn btn-primary" type="submit">Download</button>
-        </form>
-        <p>
-            <a href="Account/Manage/DeletePersonalData" class="btn btn-danger">Delete</a>
-        </p>
+<div class="rc-personal-container">
+
+    <!-- ENCABEZADO -->
+
+    <div class="rc-personal-header">
+
+        <div class="rc-personal-header-icon">
+            <i class="bi bi-person-vcard"></i>
+        </div>
+
+        <div>
+            <h2>Datos personales</h2>
+
+            <p>
+                Consulta la información asociada a tu cuenta.
+            </p>
+        </div>
+
     </div>
+
+    @if (user is not null)
+    {
+        <!-- INFORMACIÓN DE LA CUENTA -->
+
+        <div class="rc-personal-card">
+
+            <div class="rc-personal-card-header">
+
+                <div class="rc-personal-card-title">
+
+                    <i class="bi bi-person-circle"></i>
+
+                    <h3>Información de la cuenta</h3>
+
+                </div>
+
+                @if (user.Activo)
+                {
+                    <span class="rc-personal-status active">
+
+                        <i class="bi bi-check-circle-fill"></i>
+
+                        Activa
+
+                    </span>
+                }
+                else
+                {
+                    <span class="rc-personal-status inactive">
+
+                        <i class="bi bi-x-circle-fill"></i>
+
+                        Inactiva
+
+                    </span>
+                }
+
+            </div>
+
+            <div class="rc-personal-grid">
+
+                <div class="rc-personal-field">
+
+                    <span>Nombre completo</span>
+
+                    <strong>
+                        @MostrarDato(user.NombreCompleto)
+                    </strong>
+
+                </div>
+
+                <div class="rc-personal-field">
+
+                    <span>Nombre de usuario</span>
+
+                    <strong>
+                        @MostrarDato(user.UserName)
+                    </strong>
+
+                </div>
+
+                <div class="rc-personal-field">
+
+                    <span>Correo electrónico</span>
+
+                    <strong>
+                        @MostrarDato(user.Email)
+                    </strong>
+
+                </div>
+
+                <div class="rc-personal-field">
+
+                    <span>Teléfono</span>
+
+                    <strong>
+                        @MostrarDato(telefono)
+                    </strong>
+
+                </div>
+
+                <div class="rc-personal-field">
+
+                    <span>Roles asignados</span>
+
+                    <strong>
+                        @rolesAsignados
+                    </strong>
+
+                </div>
+
+                <div class="rc-personal-field">
+
+                    <span>Tipo de acceso</span>
+
+                    <strong>
+                        Personal autorizado
+                    </strong>
+
+                </div>
+
+                <div class="rc-personal-field">
+
+                    <span>Fecha de registro</span>
+
+                    <strong>
+                        @user.FechaRegistro.ToString("dd/MM/yyyy")
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- DESCARGAR DATOS -->
+
+        <div class="rc-personal-card">
+
+            <div class="rc-personal-option">
+
+                <div class="rc-personal-option-icon">
+
+                    <i class="bi bi-file-earmark-arrow-down"></i>
+
+                </div>
+
+                <div class="rc-personal-option-content">
+
+                    <h3>Descargar información personal</h3>
+
+                    <p>
+                        Obtén una copia de los datos asociados
+                        a tu cuenta en el sistema.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="rc-personal-actions">
+
+                <!-- Pendiente de revisar el endpoint de descarga -->
+
+                <button type="button"
+                        class="rc-personal-button"
+                        disabled>
+
+                    <i class="bi bi-download"></i>
+
+                    Descargar mis datos
+
+                </button>
+
+            </div>
+
+            <p class="rc-personal-note">
+                La descarga de información no está disponible
+                temporalmente.
+            </p>
+
+        </div>
+
+        <!-- ADMINISTRACIÓN DE LA CUENTA -->
+
+        <div class="rc-personal-card">
+
+            <div class="rc-personal-option">
+
+                <div class="rc-personal-option-icon security">
+
+                    <i class="bi bi-shield-check"></i>
+
+                </div>
+
+                <div class="rc-personal-option-content">
+
+                    <h3>Administración de la cuenta</h3>
+
+                    <p>
+                        Por motivos de seguridad, la modificación
+                        de permisos y la desactivación de cuentas
+                        deben ser gestionadas por un administrador
+                        autorizado.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="rc-personal-notice">
+
+                <i class="bi bi-info-circle"></i>
+
+                <span>
+                    Las cuentas del personal no pueden
+                    eliminarse directamente desde esta sección.
+                </span>
+
+            </div>
+
+        </div>
+    }
+
 </div>
 
+<style>
+
+    .rc-personal-container {
+        width: 100%;
+        max-width: 1000px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding-bottom: 30px;
+    }
+
+    /* Encabezado */
+
+    .rc-personal-header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 5px;
+    }
+
+    .rc-personal-header-icon {
+        width: 56px;
+        height: 56px;
+        min-width: 56px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff3bf;
+        color: #806500;
+        border-radius: 12px;
+        font-size: 26px;
+    }
+
+    .rc-personal-header h2 {
+        font-size: 24px;
+        font-weight: 700;
+        color: #1f2937;
+        margin: 0 0 5px;
+    }
+
+    .rc-personal-header p {
+        color: #6b7280;
+        font-size: 14px;
+        margin: 0;
+    }
+
+    /* Tarjetas */
+
+    .rc-personal-card {
+        background: #ffffff;
+        border: 1px solid #e2e5e9;
+        border-radius: 14px;
+        padding: 24px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
+    }
+
+    .rc-personal-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-bottom: 18px;
+        margin-bottom: 24px;
+        border-bottom: 1px solid #eeeeee;
+    }
+
+    .rc-personal-card-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .rc-personal-card-title i {
+        font-size: 21px;
+        color: #374151;
+    }
+
+    .rc-personal-card-title h3 {
+        font-size: 17px;
+        font-weight: 650;
+        color: #1f2937;
+        margin: 0;
+    }
+
+    /* Estado */
+
+    .rc-personal-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .rc-personal-status.active {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    .rc-personal-status.inactive {
+        background: #fee2e2;
+        color: #b91c1c;
+    }
+
+    /* Información personal */
+
+    .rc-personal-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+    }
+
+    .rc-personal-field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        min-width: 0;
+    }
+
+    .rc-personal-field span {
+        color: #6b7280;
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    .rc-personal-field strong {
+        color: #1f2937;
+        font-size: 14px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    /* Opciones */
+
+    .rc-personal-option {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .rc-personal-option-icon {
+        width: 48px;
+        height: 48px;
+        min-width: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #f3f4f6;
+        color: #374151;
+        border-radius: 10px;
+        font-size: 23px;
+    }
+
+    .rc-personal-option-icon.security {
+        background: #fff3bf;
+        color: #806500;
+    }
+
+    .rc-personal-option-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .rc-personal-option-content h3 {
+        font-size: 16px;
+        font-weight: 650;
+        color: #1f2937;
+        margin: 0 0 7px;
+    }
+
+    .rc-personal-option-content p {
+        font-size: 13px;
+        color: #6b7280;
+        line-height: 1.7;
+        margin: 0;
+    }
+
+    /* Botones */
+
+    .rc-personal-actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 20px;
+    }
+
+    .rc-personal-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 12px 20px;
+        border: none;
+        border-radius: 8px;
+        background: #ffe34f;
+        color: #222222;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .rc-personal-button:hover:not(:disabled) {
+        background: #f4d52e;
+    }
+
+    .rc-personal-button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    .rc-personal-note {
+        color: #6b7280;
+        font-size: 12px;
+        text-align: right;
+        margin: 10px 0 0;
+    }
+
+    /* Avisos */
+
+    .rc-personal-notice {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        background: #f5f6f8;
+        border: 1px solid #e2e5e9;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 20px;
+        font-size: 12px;
+        color: #6b7280;
+        line-height: 1.6;
+    }
+
+    .rc-personal-notice i {
+        font-size: 16px;
+        flex-shrink: 0;
+    }
+
+    /* Diseño adaptable */
+
+    @@media (max-width: 768px) {
+
+        .rc-personal-card {
+            padding: 18px;
+        }
+
+        .rc-personal-grid {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 20px;
+        }
+
+        .rc-personal-header h2 {
+            font-size: 20px;
+        }
+
+        .rc-personal-header p {
+            font-size: 12px;
+        }
+
+        .rc-personal-button {
+            width: 100%;
+        }
+
+        .rc-personal-note {
+            text-align: center;
+        }
+
+    }
+
+</style>
+
 @code {
+
+    private ApplicationUser? user;
+
+    private string rolesAsignados = "Sin roles asignados";
+
+    private string? telefono;
+
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
 
     protected override async Task OnInitializedAsync()
     {
-        _ = await UserAccessor.GetRequiredUserAsync(HttpContext);
+        user = await UserAccessor
+            .GetRequiredUserAsync(HttpContext);
+
+        var roles = await UserManager.GetRolesAsync(user);
+
+        rolesAsignados = roles.Count > 0
+            ? string.Join(", ", roles)
+            : "Sin roles asignados";
+
+        telefono = !string.IsNullOrWhiteSpace(user.PhoneNumber)
+            ? user.PhoneNumber
+            : user.Telefono;
     }
+
+    private static string MostrarDato(string? valor)
+    {
+        return string.IsNullOrWhiteSpace(valor)
+            ? "No registrado"
+            : valor;
+    }
+
 }

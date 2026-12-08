@@ -1,17 +1,138 @@
 ﻿@inherits LayoutComponentBase
 @layout AccountLayout
 
-<h1>Manage your account</h1>
+<div class="rc-account">
 
-<div>
-    <h2>Change your account settings</h2>
-    <hr />
-    <div class="row">
-        <div class="col-md-3">
-            <ManageNavMenu />
+    <div class="rc-account-header">
+
+        <div class="rc-account-icon">
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 width="25"
+                 height="25"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+
+                <circle cx="12" cy="8" r="4" />
+                <path d="M4 21v-2a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v2" />
+
+            </svg>
         </div>
-        <div class="col-md-9">
-            @Body
+
+        <div>
+            <h1 class="rc-account-title">Mi cuenta</h1>
+
+            <p class="rc-account-subtitle">
+                Administra tu información personal y seguridad.
+            </p>
         </div>
+
     </div>
+
+    <div class="rc-account-navigation">
+        <ManageNavMenu />
+    </div>
+
+    <div class="rc-account-content">
+        @Body
+    </div>
+
 </div>
+
+<style>
+
+    .rc-account {
+        width: 100%;
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 20px 10px;
+    }
+
+    .rc-account-header {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 24px;
+    }
+
+    .rc-account-icon {
+        width: 52px;
+        height: 52px;
+        min-width: 52px;
+        background: #fff3bf;
+        color: #806500;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .rc-account-title {
+        font-size: 27px;
+        font-weight: 700;
+        color: #222222;
+        margin: 0 0 4px;
+    }
+
+    .rc-account-subtitle {
+        font-size: 14px;
+        color: #6b7280;
+        margin: 0;
+    }
+
+    .rc-account-navigation {
+        border-bottom: 1px solid #dfe3e8;
+        padding-bottom: 14px;
+        margin-bottom: 24px;
+    }
+
+    .rc-account-content {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .rc-account .rc-account-menu {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .rc-account .rc-account-link {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border-radius: 8px;
+        color: #626975;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        transition: background 0.2s, color 0.2s;
+    }
+
+    .rc-account .rc-account-link:hover {
+        background: #e9eaec;
+        color: #222222;
+    }
+
+    .rc-account .rc-account-link.active {
+        background: #ffe45c;
+        color: #222222;
+        font-weight: 600;
+    }
+
+    .rc-account .rc-account-link svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+    }
+
+</style>
